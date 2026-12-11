@@ -1725,7 +1725,7 @@ function brow(l,v,max,color,cmp,fmt,n){
 function sbar(items){const t=sum(items.map(i=>i.v))||1;
   return `<div class="sbar" style="border-radius:999px">`+items.map(i=>`<span style="width:${(i.v/t*100).toFixed(2)}%;background:${i.c}" title="${esc(i.l)} ${i.v.toFixed(1)}%"></span>`).join('')+`</div>
   <div class="slegend">`+items.map(i=>`<span><i style="background:${i.c};border-radius:3px"></i>${esc(i.l)} <b class="num-font">${i.v.toFixed(1)}%</b></span>`).join('')+`</div>`;}
-/* 構成比を、比べる相手の値（赤い縦線）と並べる */
+/* 構成比を、比べる相手の値（濃い灰の縦線）と並べる */
 function distBars(R,CR,f,labels,opt){
   opt=opt||{};const rows=countBy(R,f,labels),crows=countBy(CR,f,labels);
   const base=opt.base!=null?opt.base:R.length,cbase=opt.cbase!=null?opt.cbase:CR.length;
@@ -2041,7 +2041,7 @@ RENDERERS.access=host=>{
     ${card(`${cardH('手段×時間','grid-3x3','来た手段ごとの、かかった時間の割合（行ごとに100%）')}<div class="tw"><table class="tbl"><thead><tr><th>手段</th><th class="num">回答</th>${TIME_L.map(t=>`<th class="num">${t}</th>`).join('')}<th class="num">劇場満足度</th></tr></thead><tbody>
       ${MEANS_L.map(m=>{const S=R.filter(r=>r.means===m);if(!S.length)return '';return `<tr class="${S.length<LOW_N?'n-low':''}"><td>${m}${S.length<LOW_N?'<span class="ref">参考</span>':''}</td><td class="num">${num(S.length)}</td>${TIME_L.map(t=>{const p=share(S,r=>r.time===t);return `<td class="num" style="${heatBg(p/100,.03,.55)}">${f1(p)}%</td>`;}).join('')}<td class="num">${f2(mean(S,r=>r.sat))}</td></tr>`;}).join('')}
       </tbody></table></div>${prov(R)}`,'mt')}
-    <div class="g2 mt">${card(`${cardH('この映画館を選んだ理由','map-pin','複数回答。比較の赤線と比べて多い理由が、この館の強み')}${lg}${distBars(reasonR,reasonC,r=>r.reasons,null,{top:12})}${prov(reasonR)}`)}
+    <div class="g2 mt">${card(`${cardH('この映画館を選んだ理由','map-pin','複数回答。比較の灰色の縦線より多い理由が、この館の強み')}${lg}${distBars(reasonR,reasonC,r=>r.reasons,null,{top:12})}${prov(reasonR)}`)}
       ${card(`${cardH('理由ごとの劇場満足度','star','その理由を選んだ人の満足度')}${segTable(R,r=>r.reasons,null)}
         ${sec('map','住まい（都道府県）','')}${rankList(prefs,R.length,6)}${prov(R)}`)}</div>`;
 };
@@ -2093,7 +2093,7 @@ RENDERERS.matrix=host=>{
     <div class="g2 mt">${card(`${cardH('劇場満足度と推奨度','scatter-chart','円の大きさは回答数')}<div class="chartbox" style="height:300px"><canvas id="cMx"></canvas></div>${prov(all)}`)}
       ${card(`${cardH('作品の満足度をそろえて比べる','scale','作品満足度9〜10点の人だけの劇場満足度')}${(()=>{const L=rows.map(o=>({l:o.n_,self:o.self,S:o.R.filter(r=>r.fsat>=9)})).map(o=>({...o,v:mean(o.S,r=>r.sat)})).filter(o=>o.v!=null).sort((x,y)=>y.v-x.v);
         return L.map(o=>brow(o.l,o.v,10,o.self?COL.self:o.own?COL.sib:COL.other,mean(all.filter(r=>r.fsat>=9),r=>r.sat),f2,o.S.length)).join('');})()}
-        <div class="cnote" style="margin-top:10px">作品に満足した人どうしで比べると、上映作品の違いによる差が小さくなり、館そのものの評価の差が見えやすくなります。赤線は試験全体。</div>${prov(all)}`)}</div>`;
+        <div class="cnote" style="margin-top:10px">作品に満足した人どうしで比べると、上映作品の違いによる差が小さくなり、館そのものの評価の差が見えやすくなります。濃い灰の縦線は試験全体。</div>${prov(all)}`)}</div>`;
   mkChart('cMx',{type:'bubble',data:{datasets:rows.map(o=>({label:o.n_,data:[{x:o.sat,y:o.nps,r:clamp(Math.sqrt(o.n)/2.2,4,22)}],backgroundColor:o.self?COL.self:o.own?COL.sib:COL.other,borderColor:'#fff'}))},
     options:opts({interaction:{mode:'nearest',intersect:true},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}：満足度 ${c.raw.x.toFixed(2)}／推奨度 ${c.raw.y.toFixed(1)}`}}},
       scales:{x:{title:{display:true,text:'劇場満足度'},grid:{color:'#f1eee8'}},y:{title:{display:true,text:'推奨度'}}}})});

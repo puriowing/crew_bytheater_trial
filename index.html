@@ -1067,6 +1067,34 @@ table.tbl td .tt span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box
 .logo-art.mini{padding:2px}
 img.po-img{width:100%;height:100%;object-fit:cover;display:block}
 
+/* AIに聞く（作品分析v8と同じ形） */
+#scrim{position:fixed;inset:0;background:rgba(40,35,25,.28);opacity:0;pointer-events:none;transition:opacity .2s;z-index:90}
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:#fdfcfa;border-left:1px solid var(--rule);box-shadow:-10px 0 30px rgba(60,50,30,.12);transform:translateX(102%);transition:transform .25s;z-index:91;overflow-y:auto;padding:20px 22px 40px;box-sizing:border-box}
+body.pn #scrim{opacity:1;pointer-events:auto}
+body.pn #panel{transform:none}
+.pn-x{position:sticky;top:0;float:right;border:1px solid var(--rule2);background:#fff;border-radius:999px;width:34px;height:34px;font-size:16px;cursor:pointer}
+#panel h2{font:900 19px 'Zen Maru Gothic',sans-serif;margin:10px 0 6px}
+.ai-chip{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 11px;background:var(--neufill);border:1px solid var(--rule);color:var(--ink2)}
+.ai-note{font-size:12px;line-height:1.75;color:var(--ink2);background:var(--neufill);border-radius:10px;padding:10px 12px}
+.ai-ic{display:inline-grid;place-items:center;font-family:'Nunito';font-weight:800;font-size:11px;color:#fff;background:linear-gradient(135deg,#6d5bd0,#3a6a64);border-radius:7px;width:24px;height:22px;flex:none}
+.ai-ic.sm{width:20px;height:18px;font-size:10px;margin-right:6px;vertical-align:1px}
+.ai-fab{position:fixed;right:20px;bottom:20px;z-index:80;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:10px 18px 10px 12px;background:#fff;box-shadow:0 4px 18px rgba(60,50,30,.18);font:700 14px 'Noto Sans JP',sans-serif;color:var(--ink);cursor:pointer}
+.ai-fab:hover{box-shadow:0 6px 22px rgba(60,50,30,.26)}
+body.pn .ai-fab,body:not(.in) .ai-fab{display:none}
+.ai-qs{display:flex;flex-direction:column;gap:6px;margin:14px 0}
+.ai-qs button{text-align:left;border:1px solid var(--rule2);background:#fff;border-radius:10px;padding:8px 12px;font:700 13px 'Noto Sans JP',sans-serif;color:var(--ink);cursor:pointer}
+.ai-qs button:hover{border-color:var(--accent-line);background:#fcfbf9}
+.ai-in{display:flex;gap:8px}
+.ai-in input{flex:1;border:1px solid var(--rule2);border-radius:10px;padding:8px 12px;font-size:13px;min-width:0}
+.ai-send{border:0;background:var(--accent);color:#fff;border-radius:10px;padding:8px 16px;font-weight:700;cursor:pointer}
+.ai-a{border:1px solid var(--rule);border-radius:12px;padding:12px;margin-top:12px;background:#fff}
+.ai-aq{font-weight:700;font-size:13px;margin-bottom:6px}
+.ai-at{font-size:13px;line-height:1.8}
+.ai-go{all:unset;cursor:pointer;display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:var(--accent2)}
+.ai-ask{margin-left:auto;display:inline-flex;align-items:center;border:1px solid var(--rule2);background:#fff;border-radius:999px;padding:3px 12px 3px 6px;font:700 12px 'Noto Sans JP',sans-serif;color:var(--ink);cursor:pointer}
+@media(max-width:900px){.ai-fab{right:12px;bottom:76px;padding:8px 14px 8px 10px}}
+@media(max-width:600px){#panel{width:100vw;border-left:0;padding-left:16px;padding-right:16px}}
+
 </style>
 </head>
 <body>
@@ -1103,6 +1131,9 @@ img.po-img{width:100%;height:100%;object-fit:cover;display:block}
 </main>
 
 <div id="toast" class="toast"></div>
+<button class="ai-fab" id="aiFab" onclick="openAI()"><span class="ai-ic">AI</span>AIに聞く</button>
+<div id="scrim" onclick="closePanel()"></div>
+<aside id="panel" aria-label="AIに聞く"></aside>
 
 <!-- ===================== 読み込み・ログイン ===================== -->
 <div id="loginScreen" class="login-screen show">
@@ -1521,7 +1552,7 @@ function renderImgNote(){
 function resetLoader(){$('ldStep1').style.display='';$('ldStep2').classList.remove('show');$('fileIn').value='';}
 function openLoader(){
   destroyCharts();document.querySelectorAll('.view').forEach(v=>v.innerHTML='');
-  state.account=null;$('loginScreen').classList.add('show');
+  state.account=null;document.body.classList.remove('in','pn');$('loginScreen').classList.add('show');
   if(DATA.recs.length){showAccounts();}else resetLoader();
 }
 function login(id){
@@ -1636,7 +1667,7 @@ function updateChrome(){
 }
 const RENDERERS={};
 function render(){
-  destroyCharts();
+  destroyCharts();document.body.classList.toggle('in',!!acc());
   if(!acc()){$('loginScreen').classList.add('show');return;}
   if(!canSee(state.theater))state.theater=selectable()[0];
   $('theaterSel').value=state.theater;
@@ -1760,7 +1791,7 @@ RENDERERS.today=host=>{
       <div class="vd-h" style="font-size:15px">${head}</div><div class="vd-f">${facs}</div></div></div>
     <details class="how"><summary>この数字の見方</summary><div class="how-b">劇場満足度・作品満足度は0〜10点の平均です。推奨度は「この映画館を人にすすめたいか」（0〜10点）で、9〜10点の人の割合から0〜6点の人の割合を引いた値です（−100〜+100）。▲▼の色は、回答数を考えて偶然では説明しにくい差のときだけ付けています（灰色は偶然の範囲）。</div></details>
     ${prov(R)}</div>`;
-  const attH=`<div class="card v2 c5"><div class="v2h"><h2>気になる点</h2><span class="d">区分ごとの差を自動で調べました</span></div>
+  const attH=`<div class="card v2 c5"><div class="v2h"><h2>気になる点</h2><span class="d">区分ごとの差を自動で調べました</span><button class="ai-ask" onclick="openAI()"><span class="ai-ic sm">AI</span>AIに聞く</button></div>
     <div class="att">${att.length?att.map(a=>`<button class="att-i ${a.lv}" onclick="setView('${a.go}')"><b>${a.t}</b><span>${a.d}</span><em>くわしく見る →</em></button>`).join(''):'<div class="empty">目立った差は見つかりませんでした。</div>'}</div>${prov(R)}</div>`;
   const vit=['n','sat','nps','fsat','again'].map(m=>{
     const w=weekly(R,MET[m].get),v=MET[m].get(R),cv=MET[m].get(C.recs);
@@ -2085,6 +2116,92 @@ async function filesFromDrop(ev){
   for(const e of items)await walk(e);
   return out;
 }
+/* app5 */
+/* ============================================================================
+   17. AIに聞く（見本）：作品分析v8と同じ形。質問に、読み込んだ回答から計算した答えと根拠のページを返す
+   ============================================================================ */
+const sgnTx=(v,d)=>(v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(d);
+function segScan(R){
+  const segs=[['年代',r=>r.age],['同行者',r=>r.comp],['映画を観る頻度',r=>FREQ_SHOW[r.freq]||r.freq],['時間帯',r=>r.slot==null?null:SLOTS[r.slot]],['曜日',dayType],['上映形式',r=>r.fmt],['来場時間',r=>r.time],['来た手段',r=>r.means]];
+  const out=[];
+  segs.forEach(([nm,f])=>{const g=new Map();R.forEach(r=>{const v=f(r);if(v==null||v==='不明')return;if(!g.has(v))g.set(v,[]);g.get(v).push(r);});
+    g.forEach((S,key)=>{if(S.length<LOW_N||S.length>R.length*0.85)return;const Ss=new Set(S),rest=R.filter(r=>!Ss.has(r));
+      out.push({nm,key,n:S.length,m:mean(S,r=>r.sat),d:mean(S,r=>r.sat)-mean(rest,r=>r.sat),sig:diffSig(S,rest,'sat')});});});
+  return out;
+}
+const AQ=[
+  {q:'この館の評価を一言で',go:'today',f:k=>{
+    const R=recsOf(k),C=cmpRecs(k),s=mean(R,r=>r.sat),cs=mean(C.recs,r=>r.sat),sg=diffSig(R,C.recs,'sat');
+    const ths=DATA.theaters.filter(t=>recsOf(t).length>=LOW_N).map(t=>({t,v:mean(recsOf(t),r=>r.sat)})).sort((a,b)=>b.v-a.v);
+    const rk=isChainView(k)?null:ths.findIndex(x=>x.t===k)+1;
+    return `劇場満足度は${f2(s)}点で、${C.l}（${f2(cs)}点）${sg>0?'を上回っています':sg<0?'を下回っています':'と同じ水準です（差は偶然の範囲）'}。${rk?`参加${ths.length}館の中では${rk}番目です。`:''}推奨度は${MET.nps.fmt(nps(R))}、作品をもう一度観たい人は${f1(share(R,r=>r.again))}%。回答は${num(R.length)}件です。`;}},
+  {q:'いちばん直すべき点は？',go:'voc',f:k=>{
+    const R=recsOf(k),W=R.filter(r=>r.opinion),N=W.filter(r=>textSent(r.opinion)==='neg'),th=themeCounts(N,'opinion');
+    let t=N.length?`不満が書かれた声${num(N.length)}件のうち、多い話題は ${th.slice(0,3).map(x=>`「${x.l}」${num(x.n)}件`).join('、')}です。`:'不満が書かれた声はほとんどありません。';
+    const F=R.filter(r=>r.full);
+    if(F.length>=LOW_N){const ax=AX_L.map((l,i)=>({l,v:mean(F,r=>r.ax[i])})).filter(x=>x.v!=null).sort((a,b)=>a.v-b.v);t+=`体験5項目でいちばん低いのは「${ax[0].l}」（${f2(ax[0].v)}点）。`;}
+    if(th[0]){const ex=N.find(r=>themesOf(r.opinion).includes(th[0].l));if(ex)t+=`<br><span class="muted">声の例：「${esc(ex.opinion.replace(/\n/g,' ').slice(0,60))}${ex.opinion.length>60?'…':''}」</span>`;}
+    return t;}},
+  {q:'満足度が低いのはどんなお客様？',go:'audience',f:k=>{
+    const L=segScan(recsOf(k)),lo=L.filter(x=>x.sig<0).sort((a,b)=>a.d-b.d),hi=L.filter(x=>x.sig>0).sort((a,b)=>b.d-a.d);
+    if(!lo.length&&!hi.length)return '区分ごとに見ても、偶然の範囲を超えて満足度が低い（高い）お客様は見つかりませんでした。';
+    return (lo.length?`低いのは ${lo.slice(0,3).map(x=>`${x.nm}「${x.key}」（${f2(x.m)}点・${num(x.n)}件、ほかより${sgnTx(x.d,2)}点）`).join('、')}です。`:'偶然の範囲を超えて低いお客様はいません。')
+      +(hi.length?`反対に高いのは ${hi.slice(0,2).map(x=>`${x.nm}「${x.key}」（${f2(x.m)}点）`).join('、')}。`:'');}},
+  {q:'混む時間帯と、評価が下がる時間帯は？',go:'ops',f:k=>{
+    const R=recsOf(k),dw=[1,2,3,4,5,6,0],cells=[];
+    dw.forEach(d=>SLOTS.forEach((s,i)=>{const S=R.filter(r=>r.dow===d&&r.slot===i);cells.push({l:`${WD[d]}曜の${s}`,n:S.length,m:S.length>=8?mean(S,r=>r.sat):null});}));
+    const most=[...cells].sort((a,b)=>b.n-a.n).slice(0,2),low=cells.filter(c=>c.m!=null).sort((a,b)=>a.m-b.m)[0];
+    return `回答が多い（＝お客様が多い）のは ${most.map(c=>`${c.l}（${num(c.n)}件）`).join('、')}。劇場満足度がいちばん低いのは ${low?`${low.l}（${f2(low.m)}点・${num(low.n)}件）`:'—'}で、館全体は${f2(mean(R,r=>r.sat))}点です。混む時間の売店・トイレ・入場の案内を見直す候補です。`;}},
+  {q:'評価の高い作品・低い作品は？',go:'title',f:k=>{
+    const L=titleRows(recsOf(k)).filter(r=>r.n>=LOW_N).sort((a,b)=>b.fsat-a.fsat);
+    if(L.length<2)return `回答${LOW_N}件以上の作品が少ないため、比べられません。`;
+    const m=L.length>=4?2:1,t=L.slice(0,m),b=L.slice(-m).reverse();
+    return `回答${LOW_N}件以上の${L.length}作品のうち、作品満足度が高いのは ${t.map(r=>`『${esc(r.title)}』（${f2(r.fsat)}点）`).join('、')}。低いのは ${b.map(r=>`『${esc(r.title)}』（${f2(r.fsat)}点）`).join('、')}です。もう一度観たい人がいちばん多いのは『${esc([...L].sort((a,b)=>b.again-a.again)[0].title)}』（${f1([...L].sort((a,b)=>b.again-a.again)[0].again)}%）。`;}},
+  {q:'ほかの館と比べた強みと弱みは？',go:'access',f:k=>{
+    const R=recsOf(k),A=recsAll(),RR=R.filter(r=>r.reasons.length),AR=A.filter(r=>r.reasons.length);
+    const rs=countBy(RR,r=>r.reasons).filter(x=>x.n>=10).map(x=>({l:x.l,p:x.n/RR.length*100,c:AR.filter(r=>r.reasons.includes(x.l)).length/AR.length*100})).map(x=>({...x,d:x.p-x.c})).sort((a,b)=>b.d-a.d);
+    const mets=['sat','nps','again','core'].map(m=>({m,v:MET[m].get(R),c:MET[m].get(A),sg:diffSig(R,A,m)}));
+    const up=mets.filter(x=>x.sg>0).map(x=>MET[x.m].l),dn=mets.filter(x=>x.sg<0).map(x=>MET[x.m].l);
+    return `この館が選ばれる理由で、試験全体より多いのは「${rs[0].l}」（${f1(rs[0].p)}%、全体${f1(rs[0].c)}%）、少ないのは「${rs[rs.length-1].l}」（${f1(rs[rs.length-1].p)}%、全体${f1(rs[rs.length-1].c)}%）。`
+      +(up.length?`試験全体より高い数字は ${up.join('・')}。`:'')+(dn.length?`低い数字は ${dn.join('・')}。`:'')+(!up.length&&!dn.length?'主な数字は試験全体と同じ水準です。':'');}},
+  {q:'次に上映を厚くするとよい作品は？',go:'title',f:k=>{
+    const R=recsOf(k),L=countBy(R,r=>r.next).slice(0,4);
+    if(!L.length)return '「これから観たい作品」の回答がありません。';
+    return `この館のお客様が「これから観たい」と答えた作品は ${L.map(x=>`『${esc(x.l)}』（${f1(x.n/R.length*100)}%）`).join('、')}の順です。公開時に大きいスクリーン・特別な上映形式の回を多めに組む候補です。`;}}
+];
+/* 質問に話題（トイレ・座席など）が入っていれば、その話題の声をまとめて答える */
+function themeAnswer(th,k){
+  const R=recsOf(k),W=R.filter(r=>r.opinion&&themesOf(r.opinion).includes(th));
+  if(!W.length)return `「${th}」に触れた声は、この期間にはありませんでした。`;
+  const c={pos:0,neu:0,neg:0};W.forEach(r=>c[textSent(r.opinion)]++);
+  const ex=s=>W.filter(r=>textSent(r.opinion)===s).slice(0,2).map(r=>`「${esc(r.opinion.replace(/\n/g,' ').slice(0,50))}${r.opinion.length>50?'…':''}」`).join('<br>');
+  const all=R.filter(r=>r.opinion).length;
+  return `「${th}」に触れた声は${num(W.length)}件（ご意見全体の${f1(W.length/all*100)}%）。センチメントは 良い${c.pos}件・どちらでもない${c.neu}件・悪い${c.neg}件です。書いた人の劇場満足度は平均${f2(mean(W,r=>r.sat))}点（館全体${f2(mean(R,r=>r.sat))}点）。`
+    +(c.neg?`<br><span class="muted">悪い声の例：<br>${ex('neg')}</span>`:'')+(c.pos?`<br><span class="muted">良い声の例：<br>${ex('pos')}</span>`:'');
+}
+function aiRoute(q){return /直す|改善|不満|悪い|声|苦情/.test(q)?1:/低い|客層|お客|年代|誰/.test(q)?2:/時間|曜日|混|ピーク/.test(q)?3:/作品|映画|タイトル/.test(q)&&!/観たい|次|これから/.test(q)?4:/強み|弱み|比べ|他|ほか|選ばれ/.test(q)?5:/次|これから|観たい|編成|上映を/.test(q)?6:0;}
+function openAI(){
+  const t=TMAP[state.theater];
+  $('panel').innerHTML=`<button class="pn-x" aria-label="閉じる" onclick="closePanel()">×</button><span class="ai-chip">AIに聞く（見本）</span>
+    <h2>${esc(t.n)}｜${esc(periodLabel())}</h2>
+    <div class="ai-note">本番では、生成AIがこの館の回答（点数・自由記述・作品・客層）を読んで、根拠の数字とページへのリンクつきで答えます。いまは見本として、読み込んだ回答から計算した答えを返します。回答データはこのブラウザの外には送りません。</div>
+    <div class="ai-qs">${AQ.map((x,i)=>`<button onclick="aiAnswer(${i})">${esc(x.q)}</button>`).join('')}</div>
+    <div class="ai-in"><input id="aiQ" placeholder="自由に質問（例：直すべき点は？）"><button class="ai-send" id="aiGo">聞く</button></div><div id="aiA"></div>`;
+  document.body.classList.add('pn');
+  const go=()=>{const q=$('aiQ').value.trim();if(!q)return;$('aiQ').value='';
+    const th=THEMES.find(([l,re])=>re.test(q)||q.includes(l));
+    if(th){let a;try{a=themeAnswer(th[0],state.theater);}catch(e){a='この質問には、いまのデータでは答えられませんでした。';}
+      $('aiA').insertAdjacentHTML('afterbegin',`<div class="ai-a"><div class="ai-aq">${esc(q)}</div><div class="ai-at"><span class="ai-ic sm">AI</span>${a}</div><button class="ai-go" onclick="state.vocTheme='${th[0]}';state.vocPage=1;closePanel();setView('voc')">根拠のページを見る ›</button></div>`);return;}
+    aiAnswer(aiRoute(q),q);};
+  $('aiGo').onclick=go;$('aiQ').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go();};
+}
+function closePanel(){document.body.classList.remove('pn');}
+function aiAnswer(i,q){
+  const x=AQ[i];let a;try{a=x.f(state.theater);}catch(e){a='この質問には、いまのデータでは答えられませんでした。';}
+  $('aiA').insertAdjacentHTML('afterbegin',`<div class="ai-a"><div class="ai-aq">${esc(q||x.q)}</div><div class="ai-at"><span class="ai-ic sm">AI</span>${a}</div><button class="ai-go" onclick="closePanel();setView('${x.go}')">根拠のページを見る ›</button></div>`);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel();});
+
 /* ---- 起動 ---- */
 (function(){
   const dz=$('dz');

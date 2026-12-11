@@ -1060,6 +1060,13 @@ table.tbl td .tt span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box
 .qtab td.num{text-align:right;font-family:'Nunito';font-weight:700}
 .pager{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:14px;font-size:12px;color:var(--sub)}
 
+.dz-s{padding:14px 16px;margin:10px 0 6px;flex-direction:column}
+.dz-s b{font-size:14px}.dz-s svg{width:22px;height:22px}
+.logo-art{display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:#fff;padding:14%;box-sizing:border-box}
+.logo-art img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.logo-art.mini{padding:2px}
+img.po-img{width:100%;height:100%;object-fit:cover;display:block}
+
 </style>
 </head>
 <body>
@@ -1107,15 +1114,22 @@ table.tbl td .tt span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box
       <label class="dz" id="dz">
         <i data-lucide="file-up"></i>
         <b>CSVファイルを選ぶ（複数可）</b>
-        <span>ここにドラッグ＆ドロップしても読み込めます</span>
-        <input type="file" id="fileIn" accept=".csv,text/csv" multiple hidden onchange="handleFiles(this.files)">
+        <span>ここにドラッグ＆ドロップしても読み込めます。ロゴ・ポスター画像も一緒に入れられます</span>
+        <input type="file" id="fileIn" accept=".csv,text/csv,image/*" multiple hidden onchange="handleFiles(this.files)">
       </label>
       <div class="ld-files" id="ldFiles"></div>
-      <div class="ld-safe"><i data-lucide="shield-check"></i><div>読み込んだデータは<b>このパソコンのブラウザの中だけで集計</b>し、どこにも送信・保存しません。画面を閉じると消えます。IPアドレスや端末の情報は読み込み時に捨て、画面には出しません。</div></div>
+      <div class="ld-safe"><i data-lucide="shield-check"></i><div>読み込んだデータは<b>このパソコンのブラウザの中だけで集計</b>し、どこにも送信・保存しません。画面を閉じると消えます。IPアドレスや端末の情報は読み込み時に捨て、画面には出しません。ロゴ・ポスター画像も同じく、この画面の中だけで使います。</div></div>
     </div>
     <div id="ldStep2" class="ld-acc-wrap">
       <h1>表示するアカウントを選ぶ</h1>
       <div class="ld-sum" id="ldSum"></div>
+      <label class="dz dz-s" id="dz2">
+        <i data-lucide="image-plus"></i>
+        <b>ロゴ・ポスター画像を追加する（任意）</b>
+        <span>ファイル名をチェーン名・劇場名・作品名にすると自動で差し替わります（例：TOHOシネマズ.png、プラダを着た悪魔２.jpg）。フォルダごとドロップもできます</span>
+        <input type="file" id="imgIn" accept="image/*" multiple hidden onchange="handleFiles(this.files).then(()=>renderImgNote())">
+      </label>
+      <div id="ldImg"></div>
       <div class="lg-gate"><i data-lucide="shield" class="w-4 h-4 ic"></i><div><b>閲覧範囲：</b>興行会社のアカウントは、自社の劇場で集めた回答だけを見られます。ほかのチェーンの劇場は名前を伏せ、「試験全体の平均」としてだけ比べられます。</div></div>
       <div class="lg-sec-label">興行会社（自社の参加館すべて）</div>
       <div class="lg-accounts" id="lgExec"></div>
@@ -1275,9 +1289,30 @@ function toRec(o){
 
 const DATA={files:[],recs:[],log:null,theaters:[],chains:[],minD:null,maxD:null};
 
+/* ロゴ・ポスター画像：ファイル名＝チェーン名・劇場名・作品名で照合する。ブラウザの中だけで使う */
+const IMG=new Map();
+const normName=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/[\s・･\.,、。:：;；!！?？「」『』【】\[\]()（）〈〉<>"'’‘“”~〜\-‐－—_\/／&＆]+/g,'').replace(/(ロゴ|logo|ポスター|poster)$/,'');
+const IMG_RE=/\.(png|jpe?g|gif|webp|svg|avif)$/i;
+function addImages(files){
+  let n=0;files.forEach(f=>{const k=normName(f.name);if(!k)return;const old=IMG.get(k);if(old)URL.revokeObjectURL(old.url);IMG.set(k,{url:URL.createObjectURL(f),name:f.name});n++;});
+  return n;
+}
+function logoFor(t){if(!IMG.size)return null;const a=IMG.get(normName(t.agg?t.ch:t.k))||IMG.get(normName(t.ch));return a?a.url:null;}
+const _pm=new Map();
+function posterFor(title){
+  if(!IMG.size)return null;if(_pm.has(title))return _pm.get(title);
+  const k=normName(title),own=new Set([...DATA.chains,...DATA.theaters].map(normName));
+  let hit=IMG.get(k);
+  if(!hit){let best=null;IMG.forEach((v,key)=>{if(own.has(key)||key.length<3)return;if(k.includes(key)||key.includes(k)){if(!best||key.length>best.k.length)best={k:key,v};}});hit=best&&best.v;}
+  const u=hit?hit.url:null;_pm.set(title,u);return u;
+}
 async function handleFiles(list){
-  const files=[...list].filter(f=>/\.csv$/i.test(f.name)||f.type==='text/csv');
-  if(!files.length){showToast('CSVファイルを選んでください');return;}
+  const all=[...list];
+  const imgs=all.filter(f=>IMG_RE.test(f.name)||/^image\//.test(f.type));
+  if(imgs.length){const n=addImages(imgs);_pm.clear();renderImgNote();
+    if(acc())render();showToast(`画像 <b>${n}枚</b> を読み込みました（このブラウザの中だけで使います）`);}
+  const files=all.filter(f=>/\.csv$/i.test(f.name)||f.type==='text/csv');
+  if(!files.length){if(!imgs.length)showToast('CSVファイルか画像ファイルを選んでください');return;}
   const texts=[];
   for(const f of files){try{texts.push({name:f.name,text:await readFileText(f)});}catch(e){texts.push({name:f.name,text:'',err:e.message});}}
   ingestTexts(texts);
@@ -1471,8 +1506,17 @@ function showAccounts(){
   $('lgExec').innerHTML=ACCOUNTS.filter(a=>a.role==='chain').map(card).join('');
   $('lgStaff').innerHTML=ACCOUNTS.filter(a=>a.role==='theater').map(card).join('');
   $('lgAdmin').innerHTML=ACCOUNTS.filter(a=>a.role==='admin').map(card).join('');
-  $('ldStep1').style.display='none';$('ldStep2').classList.add('show');
+  $('ldStep1').style.display='none';$('ldStep2').classList.add('show');renderImgNote();
   icons();
+}
+function renderImgNote(){
+  const el=$('ldImg');if(!el)return;
+  if(!IMG.size){el.innerHTML='';return;}
+  const ths=DATA.theaters.length?[...DATA.chains,...DATA.theaters]:[];
+  const logos=ths.filter(x=>IMG.has(normName(x)));
+  const tl=DATA.recs.length?[...new Set(DATA.recs.map(r=>r.title))]:[];
+  const hit=tl.filter(t=>posterFor(t));
+  el.innerHTML=`<div class="ld-sum">画像 <b>${num(IMG.size)}枚</b>を読み込み済み${tl.length?`：ロゴ ${logos.length}件（${logos.map(esc).join('・')||'なし'}）／ポスター ${hit.length}作品（全${tl.length}作品中）`:''}</div>`;
 }
 function resetLoader(){$('ldStep1').style.display='';$('ldStep2').classList.remove('show');$('fileIn').value='';}
 function openLoader(){
@@ -1524,6 +1568,7 @@ function buildNav(){
 function setView(v){state.view=v;render();window.scrollTo({top:0});}
 
 function facadeArt(t,mode){
+  {const u=logoFor(t);if(u)return `<span class="logo-art${mode==='mini'?' mini':''}"><img src="${u}" alt="${esc(t.ch)}"></span>`;}
   const st=chainStyle(t.ch),c=st.color,mk=st.mark,n=10,hs=s=>{let x=0;for(const ch of String(s))x=(x*31+ch.charCodeAt(0))>>>0;return x;},id='fa'+hs(t.k)%99999+(mode||'');
   const win=Array.from({length:n},(_,i)=>{const col=i%6,row=Math.floor(i/6);return `<rect x="${22+col*13}" y="${52+row*15}" width="8" height="9" rx="1.5" fill="${(hs(t.k+i)%3)?'#ffe6a8':'#f6c66a'}" opacity="${(hs(t.k+i)%4)?.9:.45}"/>`;}).join('');
   return `<svg class="art" viewBox="0 0 120 160" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14262a"/><stop offset="1" stop-color="#2d4d48"/></linearGradient><radialGradient id="${id}g" cx=".5" cy="1" r=".7"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
@@ -1535,6 +1580,7 @@ function facadeArt(t,mode){
   <rect x="0" y="144" width="120" height="16" fill="#0f1d1f"/><ellipse cx="60" cy="146" rx="50" ry="10" fill="url(#${id}g)"/></svg>`;
 }
 function posterArt(name){
+  {const u=posterFor(name);if(u)return `<img class="art po-img" src="${u}" alt="${esc(name)}" loading="lazy">`;}
   const hs=s=>{let x=0;for(const ch of String(s))x=(x*31+ch.charCodeAt(0))>>>0;return x;};
   const hu=hs(name)%360,id='po'+hs(name)%99999,s=String(name),L=[];
   if(/^[\x20-\x7e]+$/.test(s)){s.split(' ').forEach(w=>{const k=L.length-1;if(k>=0&&(L[k]+' '+w).length<=11)L[k]+=' '+w;else if(L.length<3)L.push(w);});}
@@ -1843,7 +1889,25 @@ const THEMES=[
   ['設備・館内',/設備|館内|ロビー|ソファ|ベンチ|休憩|ロッカー|案内表示|エレベータ|段差|バリアフリー|Wi-?Fi/]
 ];
 const themesOf=t=>THEMES.filter(([,re])=>re.test(t)).map(([l])=>l);
-const sentOf=r=>r.sat>=9?'pos':r.sat>=7?'neu':'neg';
+/* センチメントは書かれた文章の中身で判定する（点数では分けない）。
+   良い言葉と悪い言葉・要望を数え、多いほうに寄せる。両方が同じくらいなら「どちらでもない」 */
+const S_POS=/便利|ありがた|有難|有り難|面白|おもしろ|すごかった|凄かった|可愛|かわい|笑|涙|泣|助か|良かった|よかった|良い|よい|良くて|よくて|良くなっ|よくなっ|いい(です|と思|映画館|劇場|感じ|ね)|最高|満足|快適|きれい|綺麗|清潔|素晴らし|すばらし|楽しかった|楽しめ|楽しい|好き|嬉し|うれし|感謝|ありがとう|丁寧|親切|感じが良|気持ちよ|気持ち良|素敵|すてき|また(来|行|利用|伺)|見やす|観やす|広々|迫力|安心|おすすめ|オススメ|気に入|感動|心地よ|心地良|居心地|優し|やさし|スムーズ|文句なし|頑張って|がんばって|応援|充実して(い|る)|行き届|楽しみ|楽しま|いいな|いい(。|！|!|$|\n|♪)|サイコー|さいこー|美味し|おいし|うまい|旨い|空いて|幸せ|ゆったり|落ち着/g;
+const S_NEG=/残念|不満|悪い|悪かった|悪く|ひどい|酷い|最悪|寒(い|かった|すぎ|く)|暑(い|かった|すぎ|く)|汚|臭|狭い|狭く|狭すぎ|見にく|見づら|観にく|観づら|聞き(とり|取り)?(にく|づら)|聞こえ(にく|づら|な)|うるさ|騒が|遅い|遅れ|不便|困っ|困る|わかりにく|分かりにく|わかりづら|分かりづら|(?<!最)高(い|すぎ|く)|値上|少ない|少なく|足りな|不足|待たされ|混雑|混んで|迷惑|不快|がっかり|ガッカリ|疲れ|痛(い|く|かった)|壊れ|故障|使いにく|使いづら|できな|出来な|不親切|不衛生|ストレス|気になっ|気になる|嫌|困り|長い|長すぎ|長く|難点|不安|キツ|きつ(い|かった)|おしゃべり|話し声|喋|気が散|目ざわり|目障り|眩し|まぶし|辛かった|つらかった|悲し|大きすぎ|多すぎ|込みすぎ|混みすぎ|愛想が(無|な)|隠れ|遠回り|使えなかった|虫|長蛇|諦め|あきらめ|(長|低|悪|狭|遠|暗|明る|大き|多|少な|混み|込み|並び|うるさ)(すぎ|過ぎ)|悪さ|見れなかった|観れなかった|見られなかった|遠い|妨げ|ゴミ|ごみ箱が|もったいな|感じられな|並びます|落ちて|きになっ|固く|硬く|甘い|混む|持て余|(揚げ|焼き|冷え)すぎ/g;
+const S_REQ=/方が\S{0,4}(いい|良い|よい|やすい)|(て|で)(も)?(良い|いい|よい)(から|です|ので|の|か|と)|(良い|いい)のでしょうか|知りたい|ばいいのに|ればいい|ほし(い|かった)|欲し(い|かった)|(頂|いただ)き(たい|ませんか)|願って|(れ|け)ば(いい|良い|毎回|嬉|うれ|助か|行|来)|と(嬉|うれ)し|してください|して下さい|お願い|希望します|改善|増やして|減らして|べき|検討して|たら(いい|良い|嬉|うれ|助か)|と(いい|良い)(な|の|です)|あれば/g;
+const S_OK=/混(んで|雑して)(い)?な(く|い|かった)|混雑(せず|しな|することなく)|(不満|問題|文句|不便|悪いところ|悪い点|嫌なところ|困ったこと|気になるところ|気になる点)(は|も|が)?(特に|とくに|全く|まったく)?(な(い|く|かった|し)|あり?ませ|無)|悪くな(い|かった)/g;
+const S_KEEP=/(続|つづ)(けて|いて)(ほし|欲し|くだ|下さ)|このまま(で)?(ほし|欲し|お願い)|なくさない(で)?(ほし|欲し|くだ)/g;
+const S_NG=/(良|よ|美味し|おいし|うま|面白|おもしろ)くな(い|かった|く)|行き届いて(い)?な|(便利|快適|親切|丁寧|清潔|きれい|綺麗)(では|じゃ)な/g;
+const _sent=new Map();
+function textSent(t){
+  if(!t)return 'neu';if(_sent.has(t))return _sent.get(t);
+  const kp=(t.match(S_KEEP)||[]).length,ng=(t.match(S_NG)||[]).length,ok=(t.match(S_OK)||[]).length;
+  let t2=t.replace(S_KEEP,'').replace(S_NG,'').replace(S_OK,'');
+  const q=(t2.match(S_REQ)||[]).length;t2=t2.replace(S_REQ,'');
+  const p=(t2.match(S_POS)||[]).length+ok+kp,n=(t2.match(S_NEG)||[]).length+ng;
+  const res=p>n?'pos':n>p?'neg':'neu';
+  _sent.set(t,res);return res;
+}
+const sentOf=(r,src)=>textSent(r[src||state.vocSrc]);
 const SENT_L={pos:'良い',neu:'どちらでもない',neg:'悪い'};
 function themeCounts(R,src){const c=new Map();R.forEach(r=>{const t=r[src];if(!t)return;themesOf(t).forEach(x=>c.set(x,(c.get(x)||0)+1));});return [...c.entries()].map(([l,n])=>({l,n})).sort((a,b)=>b.n-a.n);}
 function setVoc(key,v){state[key]=v;state.vocPage=1;render();}
@@ -1862,7 +1926,7 @@ RENDERERS.voc=host=>{
   host.innerHTML=`<div class="ctl"><span class="lb">声の種類</span>${seg2(src,[['opinion','劇場へのご意見'],['impress','作品の感想']],"(v=>setVoc('vocSrc',v))")}</div>
     <div class="g2">${card(`${cardH('話題ごとの件数とセンチメント','tags',`${num(W.length)}件の記述から、言葉で話題を分けました（1件が複数の話題に入ることがあります）`)}
         <div class="chartbox" style="height:${Math.max(200,tsent.length*26+40)}px"><canvas id="cTheme"></canvas></div>
-        <div class="cnote" style="margin-top:8px">センチメントは、その人が付けた劇場満足度で分けています（9〜10点＝良い、7〜8点＝どちらでもない、0〜6点＝悪い）。</div>${prov(W)}`)}
+        <div class="cnote" style="margin-top:8px">センチメントは、書かれた文章の中身で分けています（ほめる言葉が多い＝良い、不満を表す言葉が多い＝悪い、両方が同じくらいのもの・「〜してほしい」などの要望だけのもの＝どちらでもない）。言葉の数で機械的に分けているため、皮肉や遠回しな言い方は取りこぼすことがあります。</div>${prov(W)}`)}
       ${card(`${cardH('書いてくれた人の割合','pen-line')}
         ${kgridH([{k:'記述のあった回答',v:num(W.length),u:'件'},{k:'記述率',v:f1(W.length/R.length*100),u:'%'},{k:'満足度0〜6点の人の記述率',v:f1(share(R.filter(r=>r.sat<=6),r=>!!r[src])),u:'%'},{k:'満足度9〜10点の人の記述率',v:f1(share(R.filter(r=>r.sat>=9),r=>!!r[src])),u:'%'}])}
         <div class="cnote" style="margin-top:12px">「特になし」などの記述は数に入れていません。</div>
@@ -1875,7 +1939,7 @@ RENDERERS.voc=host=>{
       <input id="vocQ" class="finput" placeholder="言葉で探す" value="${esc(state.vocQ)}" oninput="vocSearch(this.value)">
       <span class="muted" style="margin-left:auto;font-size:12px">${num(L.length)}件</span></div>
     <div class="vlist">${show.map(r=>{const s=sentOf(r);return `<div class="voice ${s}"><div class="vtxt">${hl(r[src])}</div>
-      <div class="vmeta"><span class="vscore ${s}">劇場 ${r.sat}点</span><span>作品 ${r.fsat==null?'—':r.fsat+'点'}</span><span>${esc(r.age)}・${esc(r.gen)}</span><span>${esc(r.title)}</span><span>${fmtD(r.date)}</span>${isChainView(k)?`<span>${esc(r.th)}</span>`:''}${themesOf(r[src]).map(t=>`<span class="tag" style="border-radius:999px">${esc(t)}</span>`).join('')}</div></div>`;}).join('')||'<div class="empty">条件に合う声はありません。</div>'}</div>
+      <div class="vmeta"><span class="vscore ${s}">${SENT_L[s]}</span><span>劇場 ${r.sat}点</span><span>作品 ${r.fsat==null?'—':r.fsat+'点'}</span><span>${esc(r.age)}・${esc(r.gen)}</span><span>${esc(r.title)}</span><span>${fmtD(r.date)}</span>${isChainView(k)?`<span>${esc(r.th)}</span>`:''}${themesOf(r[src]).map(t=>`<span class="tag" style="border-radius:999px">${esc(t)}</span>`).join('')}</div></div>`;}).join('')||'<div class="empty">条件に合う声はありません。</div>'}</div>
     ${pages>1?`<div class="pager"><button class="lbtn" ${state.vocPage<=1?'disabled':''} onclick="state.vocPage--;render()">← 前へ</button><span>${state.vocPage} / ${pages}</span><button class="lbtn" ${state.vocPage>=pages?'disabled':''} onclick="state.vocPage++;render()">次へ →</button></div>`:''}`;
   mkChart('cTheme',{type:'bar',data:{labels:tsent.map(x=>x.l),datasets:[{label:'良い',data:tsent.map(x=>x.pos),backgroundColor:DIV.pos},{label:'どちらでもない',data:tsent.map(x=>x.neu),backgroundColor:DIV.neu},{label:'悪い',data:tsent.map(x=>x.neg),backgroundColor:DIV.neg}]},
     options:opts({indexAxis:'y',interaction:{mode:'index',axis:'y',intersect:false},scales:{x:{stacked:true,beginAtZero:true,grid:{color:'#f1eee8'}},y:{stacked:true,grid:{display:false},ticks:{font:{size:11,family:"'Noto Sans JP',sans-serif"}}}}})});
@@ -1996,6 +2060,7 @@ RENDERERS.collect=host=>{
     ${card(`${cardH('読み込んだデータ','file-check')}
       <div class="ld-files">${L.files.map(f=>`<div class="ld-file${f.ok?'':' err'}"><b>${esc(f.name)}</b>${f.ok?`<span class="n">${num(f.rows)}行</span>`:`<span style="margin-left:auto">${esc(f.msg)}</span>`}</div>`).join('')}</div>
       <div class="ld-sum">集計に使った回答 <b>${num(DATA.recs.length)}件</b>（全参加館）／重なりをまとめた ${num(L.dup)}件／見出し行 ${num(L.headerRows)}行／参加館以外 ${num(L.other)}件／鑑賞日を回答日で補った ${num(L.fixedDate)}件</div>
+      ${imgStatus()}
       <div class="cnote" style="margin-top:8px">データはこのブラウザの中だけで集計しています。画面を閉じると消えるため、次回もCSVを読み込んでください。</div>`,'mt')}`;
   const s0=series(recsAll(),'day',S=>S.length);
   const palette=[...CAT7,'#536ca9','#995f2c','#a0a558'];
@@ -2003,12 +2068,33 @@ RENDERERS.collect=host=>{
     options:opts({scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}}})});
 };
 
+function imgStatus(){
+  const tl=countBy(DATA.recs,r=>r.title),miss=tl.filter(x=>!posterFor(x.l));
+  return `<div class="ld-sum" style="margin-top:8px">ロゴ・ポスター画像 <b>${num(IMG.size)}枚</b>／ポスターがある作品 ${num(tl.length-miss.length)}／${num(tl.length)}作品
+    ${miss.length?`<details class="how" style="margin-top:4px"><summary>ポスターがない作品（回答の多い順。この名前を画像のファイル名にすると差し替わります）</summary><div class="how-b">${miss.slice(0,60).map(x=>esc(x.l)).join('<br>')}${miss.length>60?'<br>…':''}</div></details>`:''}</div>`;
+}
+/* フォルダごとドロップされたときは中のファイルを全部たどる */
+async function filesFromDrop(ev){
+  const items=[...(ev.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  if(!items.length)return [...ev.dataTransfer.files];
+  const out=[];
+  const walk=e=>new Promise(res=>{
+    if(e.isFile)e.file(f=>{out.push(f);res();},()=>res());
+    else if(e.isDirectory){const rd=e.createReader(),all=[];const rd1=()=>rd.readEntries(async es=>{if(!es.length){for(const x of all)await walk(x);res();}else{all.push(...es);rd1();}},()=>res());rd1();}
+    else res();});
+  for(const e of items)await walk(e);
+  return out;
+}
 /* ---- 起動 ---- */
 (function(){
   const dz=$('dz');
   ['dragenter','dragover'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.add('over');}));
   ['dragleave','drop'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.remove('over');}));
-  dz.addEventListener('drop',ev=>handleFiles(ev.dataTransfer.files));
+  dz.addEventListener('drop',async ev=>handleFiles(await filesFromDrop(ev)));
+  const dz2=$('dz2');
+  ['dragenter','dragover'].forEach(e=>dz2.addEventListener(e,ev=>{ev.preventDefault();dz2.classList.add('over');}));
+  ['dragleave','drop'].forEach(e=>dz2.addEventListener(e,ev=>{ev.preventDefault();dz2.classList.remove('over');}));
+  dz2.addEventListener('drop',async ev=>{await handleFiles(await filesFromDrop(ev));renderImgNote();});
   icons();
 })();
 </script>

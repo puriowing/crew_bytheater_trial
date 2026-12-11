@@ -1095,6 +1095,19 @@ body.pn .ai-fab,body:not(.in) .ai-fab{display:none}
 @media(max-width:900px){.ai-fab{right:12px;bottom:76px;padding:8px 14px 8px 10px}}
 @media(max-width:600px){#panel{width:100vw;border-left:0;padding-left:16px;padding-right:16px}}
 
+/* 色の決まり：良い＝青・悪い＝赤（緑は操作部品だけ）。比べる相手の目印は濃い灰 */
+:root{--good:#2d5f96;--goodbg:#eef3f9;--goodln:#c9d8ea;--cmpln:#4a545c}
+.brow .bt .avg{background:var(--cmpln)!important;width:2px}
+.rk-row .bar span{background:#2d5f96}
+.dd.up,.dp.up{color:#2d5f96;background:#eef3f9}
+.dd.down,.dp.down{color:#bf5340;background:var(--badbg)}
+.tone.good{color:#2d5f96;background:#eef3f9;border-color:#c9d8ea}
+.tone.bad{color:#bf5340}
+.att-i.good{background:#eef3f9;border-color:#c9d8ea}
+.voice.pos{background:#eef3f9;border-color:#c9d8ea!important}
+.voice .vmeta .vscore.pos{color:#2d5f96}.voice .vmeta .vscore.neg{color:#bf5340}
+b.up,.up{color:#2d5f96}
+
 </style>
 </head>
 <body>
@@ -1204,6 +1217,16 @@ const CAT=['#2d5f96','#bf5340','#d9ab45','#2f8f63','#7a63b0'];
 const CAT7=[...CAT,'#45aec5','#c3ccd4'];
 const DIV={pos:'#2d5f96',neu:'#b9bfc4',neg:'#bf5340'};
 const ROLE={self:'#2d5f96',cmp:'#b9bfc4'};
+/* 色の決まり（全画面共通）
+   ① 緑＝画面の操作部品だけ（メニュー・ボタン・リンク）。数字には使わない
+   ② 青＝「この館（選んでいる範囲）」の数字。濃い灰＝比べる相手の線や目印、薄い灰＝比べる相手の棒、水色＝自社のほかの館、薄い灰青＝ほかのチェーンの館
+   ③ 良い・悪い（差の向き・センチメント・注意）＝青と赤、どちらでもない＝灰。緑と赤は色覚によって見分けにくいため使わない
+   ④ 量の濃い薄い（ヒートマップ・表の色）＝青1色の濃淡。濃いほど大きい
+   ⑤ 順序のある区分＝1色の濃淡（年代＝紺、映画を観る頻度＝茶）。性別＝女性ピンク・男性青
+   ⑥ 順序のない区分（上映形式・館の並び）＝分類用の多色。チェーンの色はロゴ・館の絵にだけ使う
+   ⑦ 紫＝AIの印だけ */
+const COL={self:'#2d5f96',selfSoft:'rgba(45,95,150,.10)',sib:'#7fa0bd',cmpBar:'#b9bfc4',cmpLine:'#4a545c',other:'#c3ccd4',pos:'#2d5f96',neu:'#b9bfc4',neg:'#bf5340'};
+const heatBg=(t,lo,hi)=>`background:rgba(45,95,150,${((lo==null?.06:lo)+clamp(t,0,1)*((hi==null?.8:hi)-(lo==null?.06:lo))).toFixed(2)});color:${t>0.6&&(hi==null||hi>.6)?'#fff':'var(--ink)'}`;
 const AGE_RAMP=['#a5b2c4','#8496ad','#637a96','#425e80','#22416a','#002551'];
 const CHAIN_STYLE={
   'TOHOシネマズ':{color:'#45aec5',mark:'TOHO',short:'TOHO'},
@@ -1696,7 +1719,7 @@ function ddiff(v,cv,d,sig){if(v==null||cv==null)return '';const x=v-cv,cls=sig>0
 function brow(l,v,max,color,cmp,fmt,n){
   const w=clamp(v/max*100,0,100),aw=cmp!=null?clamp(cmp/max*100,0,100):null;
   return `<div class="brow${n!=null&&n<LOW_N?' n-low':''}"><div class="bl">${esc(l)}${n!=null&&n<LOW_N?'<span class="ref">参考</span>':''}</div>
-    <div class="bt"><span class="fill" style="width:${w.toFixed(1)}%;background:${color||P.accent}"></span>${aw!=null?`<span class="avg" style="left:${aw.toFixed(1)}%" title="比較 ${fmt?fmt(cmp):cmp}"></span>`:''}</div>
+    <div class="bt"><span class="fill" style="width:${w.toFixed(1)}%;background:${color||COL.self}"></span>${aw!=null?`<span class="avg" style="left:${aw.toFixed(1)}%" title="比較 ${fmt?fmt(cmp):cmp}"></span>`:''}</div>
     <div class="bv">${fmt?fmt(v):v}</div></div>`;
 }
 function sbar(items){const t=sum(items.map(i=>i.v))||1;
@@ -1709,9 +1732,9 @@ function distBars(R,CR,f,labels,opt){
   let list=rows.map(x=>({l:x.l,p:base?x.n/base*100:0,n:x.n,c:(crows.find(y=>y.l===x.l)||{n:0}).n/(cbase||1)*100}));
   if(!labels)list=list.slice(0,opt.top||10);
   const max=Math.max(10,...list.map(x=>Math.max(x.p,x.c)))*1.1;
-  return list.map((x,i)=>brow(opt.rename?opt.rename(x.l):x.l,x.p,max,opt.colors?opt.colors[i%opt.colors.length]:P.accent,x.c,v=>v.toFixed(1)+'%')).join('');
+  return list.map((x,i)=>brow(opt.rename?opt.rename(x.l):x.l,x.p,max,opt.colors?opt.colors[i%opt.colors.length]:COL.self,x.c,v=>v.toFixed(1)+'%')).join('');
 }
-function legendSelfCmp(cl){return `<div class="leg"><span><i style="background:${P.accent}"></i>この館（または選択中の範囲）</span><span><i class="ln" style="background:${P.terra}"></i>${esc(cl)}</span></div>`;}
+function legendSelfCmp(cl){return `<div class="leg"><span><i style="background:${COL.self}"></i>この館（または選択中の範囲）</span><span><i class="ln" style="background:${COL.cmpLine}"></i>${esc(cl)}</span></div>`;}
 function rankList(rows,base,top,fmt){
   const list=rows.slice(0,top||10),max=Math.max(1,...list.map(x=>x.n));
   return list.map((x,i)=>`<div class="rk-row"><span class="i">${i+1}</span><span class="l" title="${esc(x.l)}">${esc(x.l)}</span><span class="v">${fmt?fmt(x):(base?(x.n/base*100).toFixed(1)+'%':num(x.n))}</span>
@@ -1765,7 +1788,7 @@ function attention(k){
   return out.sort((a,b)=>(a.lv==='bad'?0:a.lv==='warn'?1:2)-(b.lv==='bad'?0:b.lv==='warn'?1:2)||b.score-a.score).slice(0,5);
 }
 function gaugeSat(v){const C=2*Math.PI*44,f=clamp((v||0)/10,0,1);
-  return `<div class="gauge"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="44" fill="none" stroke="#ece8e0" stroke-width="12"/><circle cx="55" cy="55" r="44" fill="none" stroke="#4e8780" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 55 55)"/></svg><div class="g-v"><b class="num-font">${f1(v)}</b><span>劇場満足度 /10</span></div></div>`;}
+  return `<div class="gauge"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="44" fill="none" stroke="#ece8e0" stroke-width="12"/><circle cx="55" cy="55" r="44" fill="none" stroke="#2d5f96" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 55 55)"/></svg><div class="g-v"><b class="num-font">${f1(v)}</b><span>劇場満足度 /10</span></div></div>`;}
 function weekly(R,f){
   if(!R.length)return {labels:[],vals:[]};
   const lo=DATA.spanFrom,start=addDays(lo,-((lo.getDay()+6)%7));const g=new Map();
@@ -1789,7 +1812,7 @@ RENDERERS.today=host=>{
   const verdict=`<div class="card v2 c7"><div class="v2h"><h2>今日の結論</h2><span class="d">${esc(periodLabel())}に集まった回答 ${num(R.length)}件から</span></div>
     <div class="vd">${gaugeSat(s)}<div class="vd-b"><div class="vd-tags"><span class="tone ${tone[0]}">${tone[1]}</span><span class="dp ${sg>0?'up':sg<0?'down':'neu'}">${s>=cs?'+':''}${(s-cs).toFixed(2)}点</span><span class="muted">比較＝${esc(C.l)}</span></div>
       <div class="vd-h" style="font-size:15px">${head}</div><div class="vd-f">${facs}</div></div></div>
-    <details class="how"><summary>この数字の見方</summary><div class="how-b">劇場満足度・作品満足度は0〜10点の平均です。推奨度は「この映画館を人にすすめたいか」（0〜10点）で、9〜10点の人の割合から0〜6点の人の割合を引いた値です（−100〜+100）。▲▼の色は、回答数を考えて偶然では説明しにくい差のときだけ付けています（灰色は偶然の範囲）。</div></details>
+    <details class="how"><summary>この数字の見方</summary><div class="how-b">劇場満足度・作品満足度は0〜10点の平均です。推奨度は「この映画館を人にすすめたいか」（0〜10点）で、9〜10点の人の割合から0〜6点の人の割合を引いた値です（−100〜+100）。▲▼の色は、回答数を考えて偶然では説明しにくい差のときだけ付けています（灰色は偶然の範囲）。<br><b>色の決まり</b>：青＝この館の数字、灰＝比べる相手、青と赤＝良い・悪い、青の濃淡＝量の多い少ない。緑はボタンやメニューにだけ使っています。</div></details>
     ${prov(R)}</div>`;
   const attH=`<div class="card v2 c5"><div class="v2h"><h2>気になる点</h2><span class="d">区分ごとの差を自動で調べました</span><button class="ai-ask" onclick="openAI()"><span class="ai-ic sm">AI</span>AIに聞く</button></div>
     <div class="att">${att.length?att.map(a=>`<button class="att-i ${a.lv}" onclick="setView('${a.go}')"><b>${a.t}</b><span>${a.d}</span><em>くわしく見る →</em></button>`).join(''):'<div class="empty">目立った差は見つかりませんでした。</div>'}</div>${prov(R)}</div>`;
@@ -1797,7 +1820,7 @@ RENDERERS.today=host=>{
     const w=weekly(R,MET[m].get),v=MET[m].get(R),cv=MET[m].get(C.recs);
     return `<div class="vt"><div class="vt-h"><span class="ic"><i data-lucide="${{n:'message-square',sat:'star',nps:'megaphone',fsat:'clapperboard',again:'repeat'}[m]}"></i></span>${MET[m].l}</div>
       <div class="vt-v num-font">${MET[m].fmt(v)}<small>${m==='n'?'件':MET[m].u}</small></div>
-      <div class="vt-sp">${spark(w.vals,P.accent)}</div>
+      <div class="vt-sp">${spark(w.vals,COL.self)}</div>
       <div class="vt-s">${m==='n'?`1週あたり 平均<b>${num(avg(w.vals))}</b>件`:`比較 <b>${MET[m].fmt(cv)}</b> ${ddiff(v,cv,1,diffSig(R,C.recs,m))}`}</div></div>`;}).join('');
   const tr=titleRows(R).slice(0,6);
   const titles=`<div class="card v2 c12"><div class="v2h"><h2>回答の多い上映作品</h2><span class="d">作品ごとの満足度。回答${LOW_N}件未満は参考値</span></div>
@@ -1835,12 +1858,12 @@ RENDERERS.kpi=host=>{
         ${(()=>{const w=weekly(R,S=>S);return w.labels.map((l,i)=>{const S=w.vals[i];return `<tr class="${S.length<LOW_N?'n-low':''}"><td>${l}</td><td class="num">${num(S.length)}</td><td class="num">${f2(mean(S,r=>r.sat))}</td><td class="num">${MET.nps.fmt(nps(S))}</td><td class="num">${f2(mean(S,r=>r.fsat))}</td></tr>`;}).join('');})()}
       </tbody></table></div>${prov(R)}`)}</div>`;
   const isBar=m==='n';
-  const ds=[{label:TMAP[k].n,data:sv,borderColor:ROLE.self,backgroundColor:isBar?ROLE.self:'rgba(45,95,150,.1)',type:isBar?'bar':'line',tension:.25,pointRadius:u==='week'?3:1.5,spanGaps:true,borderWidth:2,borderRadius:3}];
-  if(!isBar)ds.push({label:C.l,data:cs.vals,borderColor:'#9aa3ad',borderDash:[5,4],pointRadius:0,tension:.25,spanGaps:true,borderWidth:1.5,type:'line'});
+  const ds=[{label:TMAP[k].n,data:sv,borderColor:COL.self,backgroundColor:isBar?COL.self:COL.selfSoft,type:isBar?'bar':'line',tension:.25,pointRadius:u==='week'?3:1.5,spanGaps:true,borderWidth:2,borderRadius:3}];
+  if(!isBar)ds.push({label:C.l,data:cs.vals,borderColor:COL.cmpLine,borderDash:[5,4],pointRadius:0,tension:.25,spanGaps:true,borderWidth:1.5,type:'line'});
   mkChart('cKpi',{type:isBar?'bar':'line',data:{labels:s.labels,datasets:ds},options:opts({scales:{y:{beginAtZero:isBar||m==='again',ticks:{callback:v=>MET[m].u==='%'?v+'%':v}}},
     plugins:{tooltip:{callbacks:{afterBody:it=>`回答 ${s.ns[it[0].dataIndex]}件`}}}})});
   const dw=[1,2,3,4,5,6,0];const dc=dw.map(d=>R.filter(r=>r.dow===d).length);
-  mkChart('cDow',{type:'bar',data:{labels:dw.map(d=>WD[d]),datasets:[{label:'回答数',data:dc,backgroundColor:dw.map(d=>d===0||d===6?'#2d5f96':'#a4b7c8'),borderRadius:4}]},options:opts({plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}})});
+  mkChart('cDow',{type:'bar',data:{labels:dw.map(d=>WD[d]),datasets:[{label:'回答数',data:dc,backgroundColor:COL.self,borderRadius:4}]},options:opts({plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}})});
 };
 
 /* ============================================================================
@@ -1855,7 +1878,7 @@ RENDERERS.cs=host=>{
   let axHTML;
   if(F.length>=LOW_N){
     const base=CF.length>=LOW_N?CF:AF,bl=CF.length>=LOW_N?C.l:'完全版で回答した館の平均';
-    axHTML=`${legendSelfCmp(bl)}`+AX_L.map((l,i)=>{const v=mean(F,r=>r.ax[i]),cv=mean(base,r=>r.ax[i]);return brow(l,v||0,10,P.accent,cv,f2,vals(F,r=>r.ax[i]).length);}).join('')
+    axHTML=`${legendSelfCmp(bl)}`+AX_L.map((l,i)=>{const v=mean(F,r=>r.ax[i]),cv=mean(base,r=>r.ax[i]);return brow(l,v||0,10,COL.self,cv,f2,vals(F,r=>r.ax[i]).length);}).join('')
       +`<div class="cnote" style="margin-top:10px">各0〜10点の平均。この5項目は完全版の設問で回答した${num(F.length)}件から集計しています。</div>`;
   }else axHTML=`<div class="empty">この館の回答は短縮版の設問のため、体験5項目（立地・チケット・雰囲気・音響・スタッフ）の点数は取っていません。完全版で回答した館では、ここに5項目の評価が出ます。代わりに「劇場を選んだ理由」と「お客様の声」から体験の良し悪しを読めます。</div>`;
   host.innerHTML=`<div class="g2">
@@ -1871,11 +1894,11 @@ RENDERERS.cs=host=>{
     <div class="g3">${card(`${cardH('年代','users')}${segTable(R,r=>r.age,AGE_L)}`)}${card(`${cardH('同行者','users-round')}${segTable(R,r=>r.comp,COMP_L)}`)}${card(`${cardH('映画を観る頻度','repeat')}${segTable(R,r=>r.freq,FREQ_L)}`)}</div>`;
   const bins=[...Array(11).keys()];
   const d=R.length,cd=C.recs.length;
-  mkChart('cSatD',{type:'bar',data:{labels:bins.map(String),datasets:[{label:TMAP[k].n,data:bins.map(b=>R.filter(r=>r.sat===b).length/d*100),backgroundColor:ROLE.self,borderRadius:3},{label:C.l,data:bins.map(b=>C.recs.filter(r=>r.sat===b).length/cd*100),backgroundColor:ROLE.cmp,borderRadius:3}]},
+  mkChart('cSatD',{type:'bar',data:{labels:bins.map(String),datasets:[{label:TMAP[k].n,data:bins.map(b=>R.filter(r=>r.sat===b).length/d*100),backgroundColor:COL.self,borderRadius:3},{label:C.l,data:bins.map(b=>C.recs.filter(r=>r.sat===b).length/cd*100),backgroundColor:COL.cmpBar,borderRadius:3}]},
     options:opts({scales:{y:{beginAtZero:true,ticks:{callback:v=>v+'%'}}},plugins:{tooltip:{callbacks:{label:c=>`${c.dataset.label} ${c.raw.toFixed(1)}%`}}}})});
   const fb=[['0〜6点',r=>r.fsat<=6],['7〜8点',r=>r.fsat>=7&&r.fsat<=8],['9点',r=>r.fsat===9],['10点',r=>r.fsat===10]];
-  mkChart('cSatF',{type:'bar',data:{labels:fb.map(x=>'作品 '+x[0]),datasets:[{label:TMAP[k].n,data:fb.map(([,f])=>mean(R.filter(r=>r.fsat!=null&&f(r)),r=>r.sat)),backgroundColor:ROLE.self,borderRadius:3},
-    {label:C.l,data:fb.map(([,f])=>mean(C.recs.filter(r=>r.fsat!=null&&f(r)),r=>r.sat)),backgroundColor:ROLE.cmp,borderRadius:3}]},
+  mkChart('cSatF',{type:'bar',data:{labels:fb.map(x=>'作品 '+x[0]),datasets:[{label:TMAP[k].n,data:fb.map(([,f])=>mean(R.filter(r=>r.fsat!=null&&f(r)),r=>r.sat)),backgroundColor:COL.self,borderRadius:3},
+    {label:C.l,data:fb.map(([,f])=>mean(C.recs.filter(r=>r.fsat!=null&&f(r)),r=>r.sat)),backgroundColor:COL.cmpBar,borderRadius:3}]},
     options:opts({scales:{y:{beginAtZero:true,max:10}},plugins:{tooltip:{callbacks:{label:c=>`${c.dataset.label} ${c.raw==null?'—':c.raw.toFixed(2)}点`}}}})});
 };
 
@@ -1888,7 +1911,7 @@ RENDERERS.ops=host=>{
   const cell=(d,s)=>R.filter(r=>r.dow===d&&r.slot===s);
   const grid=dw.map(d=>SLOTS.map((_,s)=>{const S=cell(d,s);return {S,v:S.length>=Math.max(1,MINC)?MET[m].get(S):null};}));
   const vs=grid.flat().map(c=>c.v).filter(v=>v!=null),mn=Math.min(...vs),mx=Math.max(...vs);
-  const col=v=>{if(v==null)return '';const t=(v-mn)/((mx-mn)||1);const a=m==='n'?t:t;return `background:rgba(45,95,150,${(0.08+a*0.8).toFixed(2)});color:${a>0.55?'#fff':'var(--ink)'}`;};
+  const col=v=>v==null?'':heatBg((v-mn)/((mx-mn)||1));
   const tbl=`<table class="hm"><thead><tr><th></th>${SLOTS.map(s=>`<th>${s}</th>`).join('')}<th>合計</th></tr></thead><tbody>
     ${dw.map((d,i)=>`<tr><th class="rl">${WD[d]}曜</th>${grid[i].map(c=>c.v==null?`<td class="few">${c.S.length?c.S.length+'件':'—'}<small>少ない</small></td>`:`<td style="${col(c.v)}">${MET[m].fmt(c.v)}<small>${num(c.S.length)}件</small></td>`).join('')}
       <td style="background:var(--neufill)">${MET[m].fmt(MET[m].get(R.filter(r=>r.dow===d)))}</td></tr>`).join('')}
@@ -2016,7 +2039,7 @@ RENDERERS.access=host=>{
   host.innerHTML=`<div class="g2">${card(`${cardH('家から映画館までの時間','clock')}${lg}${distBars(R,CR,r=>r.time,TIME_L)}${prov(R)}`)}
       ${card(`${cardH('来た手段','train-front')}${lg}${distBars(R,CR,r=>r.means,MEANS_L)}${prov(R)}`)}</div>
     ${card(`${cardH('手段×時間','grid-3x3','来た手段ごとの、かかった時間の割合（行ごとに100%）')}<div class="tw"><table class="tbl"><thead><tr><th>手段</th><th class="num">回答</th>${TIME_L.map(t=>`<th class="num">${t}</th>`).join('')}<th class="num">劇場満足度</th></tr></thead><tbody>
-      ${MEANS_L.map(m=>{const S=R.filter(r=>r.means===m);if(!S.length)return '';return `<tr class="${S.length<LOW_N?'n-low':''}"><td>${m}${S.length<LOW_N?'<span class="ref">参考</span>':''}</td><td class="num">${num(S.length)}</td>${TIME_L.map(t=>{const p=share(S,r=>r.time===t);return `<td class="num" style="background:rgba(78,135,128,${(p/100*0.7).toFixed(2)})">${f1(p)}%</td>`;}).join('')}<td class="num">${f2(mean(S,r=>r.sat))}</td></tr>`;}).join('')}
+      ${MEANS_L.map(m=>{const S=R.filter(r=>r.means===m);if(!S.length)return '';return `<tr class="${S.length<LOW_N?'n-low':''}"><td>${m}${S.length<LOW_N?'<span class="ref">参考</span>':''}</td><td class="num">${num(S.length)}</td>${TIME_L.map(t=>{const p=share(S,r=>r.time===t);return `<td class="num" style="${heatBg(p/100,.03,.55)}">${f1(p)}%</td>`;}).join('')}<td class="num">${f2(mean(S,r=>r.sat))}</td></tr>`;}).join('')}
       </tbody></table></div>${prov(R)}`,'mt')}
     <div class="g2 mt">${card(`${cardH('この映画館を選んだ理由','map-pin','複数回答。比較の赤線と比べて多い理由が、この館の強み')}${lg}${distBars(reasonR,reasonC,r=>r.reasons,null,{top:12})}${prov(reasonR)}`)}
       ${card(`${cardH('理由ごとの劇場満足度','star','その理由を選んだ人の満足度')}${segTable(R,r=>r.reasons,null)}
@@ -2061,7 +2084,7 @@ RENDERERS.matrix=host=>{
   const s=state.mxSort;rows.sort((x,y)=>((y[s.col]??-999)-(x[s.col]??-999))*(s.dir==='desc'?1:-1));
   const all=recsAll(),avgRow={n_:'試験全体の平均',R:all};cols.forEach(([c])=>avgRow[c]=getv(all,c));
   const rng={};cols.forEach(([c])=>{const v=rows.map(r=>r[c]).filter(x=>x!=null);rng[c]=[Math.min(...v),Math.max(...v)];});
-  const heat=(c,v)=>{if(c==='n'||v==null)return '';const[lo,hi]=rng[c];const t=(v-lo)/((hi-lo)||1);return `background:rgba(45,95,150,${(0.05+t*0.35).toFixed(2)})`;};
+  const heat=(c,v)=>{if(c==='n'||v==null)return '';const[lo,hi]=rng[c];return heatBg((v-lo)/((hi-lo)||1),.03,.4);};
   const tr=(o,cls)=>`<tr class="${cls||''}"><td class="tn">${o.self?'<b>':''}${esc(o.n_)}${o.self?'</b>':''}${o.R.length<LOW_N?'<span class="ref">参考</span>':''}</td>${cols.map(([c,,f])=>`<td class="num" style="${cls?'':heat(c,o[c])}">${f(o[c])}${c==='sat'&&o.ci?`<small style="display:block;font-size:10px;color:var(--sub)">±${o.ci.toFixed(2)}</small>`:''}</td>`).join('')}</tr>`;
   host.innerHTML=`${a.role!=='admin'?`<div class="insight" style="margin-bottom:14px"><div class="ih"><i data-lucide="shield"></i>ほかのチェーンの館は名前を伏せています</div>自社の館は館名で、ほかの参加館は「他の参加館 A」のように表示します。並びは毎回同じです。</div>`:''}
     ${card(`${cardH('参加館の数字を並べる','table','見出しを押すと並べ替え。色が濃いほど値が大きい。±は劇場満足度の95%の幅')}<div class="tw"><table class="tbl"><thead><tr><th>館</th>${cols.map(([c,l])=>`<th class="num sortable ${s.col===c?s.dir:''}" onclick="setMxSort('${c}')">${l}</th>`).join('')}</tr></thead><tbody>
@@ -2069,9 +2092,9 @@ RENDERERS.matrix=host=>{
       <div class="cnote" style="margin-top:10px">平均は回答者1人ずつを同じ重さで数えています（回答の多い館の影響が大きくなります）。回答の集め方（短縮版・完全版、掲示の場所）が館ごとに違うため、差を読むときは回答数と集め方もあわせて見てください。</div>${prov(all)}`)}
     <div class="g2 mt">${card(`${cardH('劇場満足度と推奨度','scatter-chart','円の大きさは回答数')}<div class="chartbox" style="height:300px"><canvas id="cMx"></canvas></div>${prov(all)}`)}
       ${card(`${cardH('作品の満足度をそろえて比べる','scale','作品満足度9〜10点の人だけの劇場満足度')}${(()=>{const L=rows.map(o=>({l:o.n_,self:o.self,S:o.R.filter(r=>r.fsat>=9)})).map(o=>({...o,v:mean(o.S,r=>r.sat)})).filter(o=>o.v!=null).sort((x,y)=>y.v-x.v);
-        return L.map(o=>brow(o.l,o.v,10,o.self?ROLE.self:'#a4b7c8',mean(all.filter(r=>r.fsat>=9),r=>r.sat),f2,o.S.length)).join('');})()}
+        return L.map(o=>brow(o.l,o.v,10,o.self?COL.self:o.own?COL.sib:COL.other,mean(all.filter(r=>r.fsat>=9),r=>r.sat),f2,o.S.length)).join('');})()}
         <div class="cnote" style="margin-top:10px">作品に満足した人どうしで比べると、上映作品の違いによる差が小さくなり、館そのものの評価の差が見えやすくなります。赤線は試験全体。</div>${prov(all)}`)}</div>`;
-  mkChart('cMx',{type:'bubble',data:{datasets:rows.map(o=>({label:o.n_,data:[{x:o.sat,y:o.nps,r:clamp(Math.sqrt(o.n)/2.2,4,22)}],backgroundColor:o.self?'rgba(45,95,150,.75)':o.own?'rgba(127,160,189,.55)':'rgba(185,191,196,.55)',borderColor:'#fff'}))},
+  mkChart('cMx',{type:'bubble',data:{datasets:rows.map(o=>({label:o.n_,data:[{x:o.sat,y:o.nps,r:clamp(Math.sqrt(o.n)/2.2,4,22)}],backgroundColor:o.self?COL.self:o.own?COL.sib:COL.other,borderColor:'#fff'}))},
     options:opts({interaction:{mode:'nearest',intersect:true},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}：満足度 ${c.raw.x.toFixed(2)}／推奨度 ${c.raw.y.toFixed(1)}`}}},
       scales:{x:{title:{display:true,text:'劇場満足度'},grid:{color:'#f1eee8'}},y:{title:{display:true,text:'推奨度'}}}})});
 };
@@ -2094,7 +2117,7 @@ RENDERERS.collect=host=>{
       ${imgStatus()}
       <div class="cnote" style="margin-top:8px">データはこのブラウザの中だけで集計しています。画面を閉じると消えるため、次回もCSVを読み込んでください。</div>`,'mt')}`;
   const s0=series(recsAll(),'day',S=>S.length);
-  const palette=[...CAT7,'#536ca9','#995f2c','#a0a558'];
+  const palette=[...CAT,'#6b7a87','#8a6d9e','#b08040','#9aa3ad'];
   mkChart('cCol',{type:'bar',data:{labels:s0.labels,datasets:rows.map((o,i)=>({label:a.role==='admin'||canSee(o.k)?o.k:anonName(o.k),data:s0.dates.map(d=>o.R.filter(r=>dayKey(r.date)===dayKey(d)).length),backgroundColor:palette[i%palette.length]}))},
     options:opts({scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}}})});
 };

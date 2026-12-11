@@ -1212,7 +1212,7 @@ function showToast(m){const t=$('toast');t.innerHTML=m;t.classList.add('show');c
 
 /* ---- 配色（v2と共通の検証済みパレット） ---- */
 const P={ink:'#242b31',ink2:'#4a545c',sub:'#6f7780',rule:'#e6e9ec',accent:'#4e8780',accent2:'#3a6a64',
-  terra:'#c25b4a',green:'#1f7a4d',male:'#3b82f6',female:'#ec4899',freq:['#94a3b8','#c8a47a','#8b5e34','#3d2614']};
+  terra:'#c25b4a',green:'#1f7a4d',male:'#6a88ad',female:'#de9ab3',freq:['#94a3b8','#c8a47a','#8b5e34','#3d2614']};
 const CAT=['#2d5f96','#bf5340','#d9ab45','#2f8f63','#7a63b0'];
 const CAT7=[...CAT,'#45aec5','#c3ccd4'];
 const DIV={pos:'#2d5f96',neu:'#b9bfc4',neg:'#bf5340'};
@@ -1222,7 +1222,7 @@ const ROLE={self:'#2d5f96',cmp:'#b9bfc4'};
    ② 青＝「この館（選んでいる範囲）」の数字。濃い灰＝比べる相手の線や目印、薄い灰＝比べる相手の棒、水色＝自社のほかの館、薄い灰青＝ほかのチェーンの館
    ③ 良い・悪い（差の向き・センチメント・注意）＝青と赤、どちらでもない＝灰。緑と赤は色覚によって見分けにくいため使わない
    ④ 量の濃い薄い（ヒートマップ・表の色）＝青1色の濃淡。濃いほど大きい
-   ⑤ 順序のある区分＝1色の濃淡（年代＝紺、映画を観る頻度＝茶）。性別＝女性ピンク・男性青
+   ⑤ 順序のある区分＝1色の濃淡（年代＝紺、映画を観る頻度＝茶）。性別＝女性くすんだピンク・男性くすんだ青（ほかの色と同じ落ち着いた明るさ）
    ⑥ 順序のない区分（上映形式・館の並び）＝分類用の多色。チェーンの色はロゴ・館の絵にだけ使う
    ⑦ 紫＝AIの印だけ */
 const COL={self:'#2d5f96',selfSoft:'rgba(45,95,150,.10)',sib:'#7fa0bd',cmpBar:'#b9bfc4',cmpLine:'#4a545c',other:'#c3ccd4',pos:'#2d5f96',neu:'#b9bfc4',neg:'#bf5340'};

@@ -1163,6 +1163,7 @@ b.up,.up{color:#2d5f96}
   body.v-today .hero{display:none}
   .todo-i{grid-template-columns:22px 1fr}.todo-i em{display:none}
 }
+.kpibar{display:none!important}
 </style>
 </head>
 <body>
@@ -1747,7 +1748,7 @@ function renderHead(){
   $('pgHero').innerHTML=state.view==='today'?heroHTML(state.theater):'';
   const sub=g.views.length>1?`<div class="pg-seg">${g.views.map(([v,l])=>`<button class="${v===state.view?'on':''}" onclick="setView('${v}')">${esc(l)}</button>`).join('')}</div>`:'';
   $('pgHead').innerHTML=`<div class="pg-head"><h1>${esc(g.jp)}</h1><span class="pg-q"><span class="freq">${esc(g.fr)}</span>${esc(g.q)}</span>
-    <span class="pchip">${esc(t.n)}｜${esc(periodLabel())}｜${fmtD(endD())}まで</span>
+    <span class="pchip">${esc(t.n)}｜${esc(periodLabel())}｜${fmtD(endD())}まで｜比較＝${esc(cmpRecs(state.theater).l)}</span>
     <span class="pchip ghost" title="${esc(scopeText())}で集めた回答だけを表示しています。ほかのチェーンの館は名前を伏せ、試験全体の平均としてだけ比べています。">閲覧範囲：${esc(scopeText())} ⓘ</span></div>${sub}`;
   $('thPo').innerHTML=facadeArt(t,'mini');
 }

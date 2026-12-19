@@ -1164,6 +1164,40 @@ b.up,.up{color:#2d5f96}
   .todo-i{grid-template-columns:22px 1fr}.todo-i em{display:none}
 }
 .kpibar{display:none!important}
+/* レイアウト見直し（2026-12-19） */
+.ans{display:flex;gap:14px;align-items:flex-start;border:1px solid #c9d8ea;background:#f4f7fb;border-radius:14px;padding:14px 18px;margin:0 0 16px}
+.ans-l{flex:none;font:800 11.5px 'Noto Sans JP',sans-serif;color:#2d5f96;background:#fff;border:1px solid #c9d8ea;border-radius:999px;padding:3px 11px;margin-top:2px}
+.ans-b{font-size:14.5px;line-height:1.85;color:var(--ink)}
+.ans-b b{font-family:'Nunito','Noto Sans JP',sans-serif}
+.insight{border-left:1px solid #d9dee3!important;border:1px solid #d9dee3;border-radius:12px;background:#f6f7f8}
+.prov.low{background:#fdf9ef;border:1px solid #efe0b8;border-radius:8px;padding:4px 10px;color:#7a5a12}
+.hero-s{display:flex;align-items:center;gap:14px;border-radius:14px;padding:10px 16px;margin:0 0 14px;color:#fff;background:linear-gradient(135deg,#211915 0%,#33281f 55%,#46372b 100%)}
+.hero-s .hs-po{width:34px;height:44px;border-radius:6px;overflow:hidden;flex:none}
+.hero-s .hs-po svg,.hero-s .hs-po img{width:100%;height:100%;display:block;object-fit:cover}
+.hero-s h2{font:900 17px 'Zen Maru Gothic',sans-serif;margin:0}
+.hero-s .hs-m{font-size:12px;color:rgba(255,255,255,.75)}
+.hero-s .hs-f{margin-left:auto;display:flex;gap:16px;font-size:12px;color:rgba(255,255,255,.8);flex-wrap:wrap}
+.hero-s .hs-f b{font:800 16px 'Nunito';color:#fff;margin-left:3px}
+.vlist{grid-template-columns:1fr!important}
+.voice.pos,.voice.neu{background:#fff!important;border-color:var(--rule)!important}
+.voice.neg{background:#fdf6f4!important;border-color:#f0d3cc!important}
+.rk-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.rk-c{border:1px solid var(--rule);border-radius:14px;background:#fff;padding:12px 14px}
+.rk-c .k{font-size:12px;color:var(--sub);font-weight:700}
+.rk-c .v{font:800 28px 'Nunito';line-height:1.2;color:var(--ink)}
+.rk-c .v small{font-size:13px;color:var(--sub);margin-left:3px}
+.rk-c .s{font-size:11.5px;color:var(--sub)}
+.ft3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ft{border:1px solid var(--rule);border-radius:14px;background:#fff;padding:12px 14px}
+.ft .k{font-size:12px;color:var(--sub);font-weight:700}
+.ft .v{font-size:15px;font-weight:800;margin:3px 0}
+.ft .s{font-size:12px;color:var(--ink2)}
+.hm2 td{position:relative}
+.hm2 td.lowsat{color:#bf5340!important;font-weight:800}
+.mk{display:inline-block;font-size:10.5px;font-weight:800;border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:1px;background:#eef3f9;color:#2d5f96;border:1px solid #c9d8ea}
+details.fold{border:1px solid var(--rule);border-radius:14px;background:#fff;padding:10px 16px}
+details.fold>summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--ink2)}
+@media(max-width:900px){.rk-cards,.ft3{grid-template-columns:1fr 1fr}.hero-s .hs-f{display:none}}
 </style>
 </head>
 <body>
@@ -1742,10 +1776,15 @@ function heroHTML(k){
       <div class="hero-strip">${tops.map(r=>`<button class="hs" onclick="setView('title')"><span class="hs-po">${posterArt(r.title)}</span><span class="hs-t">${esc(r.title)}</span><span class="hs-s">作品満足度 ${f1(r.fsat)}｜${num(r.n)}件</span></button>`).join('')}</div></div>
   </section>`;
 }
+function heroSlim(k){
+  const t=TMAP[k],R=recsOf(k);
+  return `<section class="hero-s"><span class="hs-po">${facadeArt(t,'mini')}</span><div><h2>${esc(t.n)}</h2><div class="hs-m">${esc(t.ch)}｜${t.agg?`参加${t.members.length}館の合計`:(t.full?'完全版の設問':'短縮版の設問')}｜鑑賞日 ${rangeOf(R)}</div></div>
+    <div class="hs-f"><span>回答<b>${num(R.length)}</b>件</span><span>上映作品<b>${num(new Set(R.map(r=>r.title)).size)}</b>本</span><span>${t.fmts.slice(0,4).map(esc).join('・')}</span></div></section>`;
+}
 function scopeText(){const a=acc();return a.role==='admin'?'すべての参加館（管理者）':a.role==='chain'?`${a.ch}の参加${chainTheaters(a.ch).length}館`:a.th;}
 function renderHead(){
   const g=navGroup(state.view),t=TMAP[state.theater];
-  $('pgHero').innerHTML=state.view==='today'?heroHTML(state.theater):'';
+  $('pgHero').innerHTML=state.view==='today'?heroSlim(state.theater):'';
   const sub=g.views.length>1?`<div class="pg-seg">${g.views.map(([v,l])=>`<button class="${v===state.view?'on':''}" onclick="setView('${v}')">${esc(l)}</button>`).join('')}</div>`:'';
   $('pgHead').innerHTML=`<div class="pg-head"><h1>${esc(g.jp)}</h1><span class="pg-q"><span class="freq">${esc(g.fr)}</span>${esc(g.q)}</span>
     <span class="pchip">${esc(t.n)}｜${esc(periodLabel())}｜${fmtD(endD())}まで｜比較＝${esc(cmpRecs(state.theater).l)}</span>
@@ -1794,7 +1833,9 @@ function render(){
 function sec(icon,title,note){return `<div class="sec-title"><span class="sec-ico"><i data-lucide="${icon}"></i></span>${title}${note?`<small>${note}</small>`:''}</div>`;}
 function cardH(t,icon,d){return `<div class="card-h"><div class="t">${icon?`<i data-lucide="${icon}"></i>`:''}${t}</div>${d?`<div class="d">${esc(d)}</div>`:''}</div>`;}
 function card(inner,cls){return `<div class="card ${cls||''}"><div class="card-pad">${inner}</div></div>`;}
-function prov(R,note){return `<div class="prov"><span class="pv pv-m">実測</span><span>鑑賞後アンケート</span><span>回答 ${num(R.length)}件</span>${note?`<span>${esc(note)}</span>`:''}<span class="pv-t">${esc(periodLabel())}</span></div>`;}
+/* 出どころの表示は、回答が少なく読み方に注意がいるときだけ出す */
+function prov(R,note){return R.length<LOW_N?`<div class="prov low">回答 ${num(R.length)}件のため参考値です${note?`（${esc(note)}）`:''}</div>`:'';}
+const ansBox=h=>`<div class="ans"><span class="ans-l">このページの答え</span><div class="ans-b">${h}</div></div>`;
 function ddiff(v,cv,d,sig){if(v==null||cv==null)return '';const x=v-cv,cls=sig>0?'up':sig<0?'down':'neu';
   return `<span class="dd ${cls}" title="${sig?'偶然の範囲を超えた差':'偶然の範囲の差'}">${x>0?'▲':x<0?'▼':''}${Math.abs(x).toFixed(d)}</span>`;}
 function brow(l,v,max,color,cmp,fmt,n){
@@ -1929,9 +1970,11 @@ RENDERERS.today=host=>{
   const facs=[['nps','推奨度'],['fsat','作品満足度'],['again','もう一度観たい'],['top','9〜10点の比率'],['core','年5回以上観る人']].map(([m,l])=>{
     const v=MET[m].get(R),cv=MET[m].get(C.recs);return `<span class="fac">${l}<b>${MET[m].fmt(v)}${m==='fsat'?'':m==='nps'?'':'%'}</b> ${ddiff(v,cv,1,diffSig(R,C.recs,m))}</span>`;}).join('');
   const att=attention(k);
-  const verdict=`<div class="card v2 c7"><div class="v2h"><h2>期間全体の結論</h2><span class="d">${esc(periodLabel())}に集まった回答 ${num(R.length)}件から</span></div>
+  const verdict=`<div class="card v2 c12"><div class="v2h"><h2>期間全体の評価</h2><span class="d">${esc(periodLabel())}に集まった回答 ${num(R.length)}件から</span><button class="ai-ask" onclick="openAI()"><span class="ai-ic sm">AI</span>AIに聞く</button></div>
+    <div class="g12" style="gap:20px"><div class="c7">
     <div class="vd">${gaugeSat(s)}<div class="vd-b"><div class="vd-tags"><span class="tone ${tone[0]}">${tone[1]}</span><span class="dp ${sg>0?'up':sg<0?'down':'neu'}">${s>=cs?'+':''}${(s-cs).toFixed(2)}点</span><span class="muted">比較＝${esc(C.l)}</span></div>
-      <div class="vd-h" style="font-size:15px">${head}</div><div class="vd-f">${facs}</div></div></div>
+      <div class="vd-h" style="font-size:15px">${head}</div><div class="vd-f">${facs}</div></div></div></div>
+    <div class="c5"><div style="font-size:12.5px;font-weight:800;color:var(--ink2);margin-bottom:8px">気になる点（区分ごとの差を自動で調べました）</div><div class="att">${att.length?att.map(a=>`<button class="att-i ${a.lv}" onclick="setView('${a.go}')"><b>${a.t}</b><span>${a.d}</span><em>くわしく見る →</em></button>`).join(''):'<div class="empty">目立った差は見つかりませんでした。</div>'}</div></div></div>
     <details class="how"><summary>この数字の見方</summary><div class="how-b">劇場満足度・作品満足度は0〜10点の平均です。推奨度は「この映画館を人にすすめたいか」（0〜10点）で、9〜10点の人の割合から0〜6点の人の割合を引いた値です（−100〜+100）。▲▼の色は、回答数を考えて偶然では説明しにくい差のときだけ付けています（灰色は偶然の範囲）。<br><b>色の決まり</b>：青＝この館の数字、灰＝比べる相手、青と赤＝良い・悪い、青の濃淡＝量の多い少ない。緑はボタンやメニューにだけ使っています。</div></details>
     ${prov(R)}</div>`;
   const attH=`<div class="card v2 c5"><div class="v2h"><h2>気になる点</h2><span class="d">区分ごとの差を自動で調べました</span><button class="ai-ask" onclick="openAI()"><span class="ai-ic sm">AI</span>AIに聞く</button></div>
@@ -1949,8 +1992,7 @@ RENDERERS.today=host=>{
     </tbody></table></div><div style="margin-top:10px"><button class="lbtn" onclick="setView('title')">すべての作品を見る →</button></div>${prov(R)}</div>`;
   host.innerHTML=`${dailyHTML(k)}
     ${sec('activity','主な数字の動き','線＝週ごと／下の印＝直近7日と前の7日の差')}<div class="vit2">${vit}</div>
-    <div class="g12 mt m-hide">${verdict}${attH}</div>
-    <div class="g12 mt m-hide">${titles}</div>`;
+    <div class="g12 mt m-hide">${verdict}</div>`;
 };
 
 /* ============================================================================
@@ -2002,13 +2044,21 @@ RENDERERS.cs=host=>{
     axHTML=`${legendSelfCmp(bl)}`+AX_L.map((l,i)=>{const v=mean(F,r=>r.ax[i]),cv=mean(base,r=>r.ax[i]);return brow(l,v||0,10,COL.self,cv,f2,vals(F,r=>r.ax[i]).length);}).join('')
       +`<div class="cnote" style="margin-top:10px">各0〜10点の平均。この5項目は完全版の設問で回答した${num(F.length)}件から集計しています。</div>`;
   }else axHTML=`<div class="empty">この館の回答は短縮版の設問のため、体験5項目（立地・チケット・雰囲気・音響・スタッフ）の点数は取っていません。完全版で回答した館では、ここに5項目の評価が出ます。代わりに「劇場を選んだ理由」と「お客様の声」から体験の良し悪しを読めます。</div>`;
-  host.innerHTML=`<div class="g2">
-    ${card(`${cardH('劇場満足度の分布','bar-chart-3','0〜10点の回答の割合')}<div class="chartbox" style="height:240px"><canvas id="cSatD"></canvas></div>${prov(R)}`)}
+  const allS=mean(R,r=>r.sat),Nn=R.length;
+  const imp=THEMES.map(([l])=>{const S=R.filter(r=>r.opinion&&textSent(r.opinion)==='neg'&&themesOf(r.opinion).includes(l));const m=mean(S,r=>r.sat);return {l,n:S.length,m,gap:m==null?0:allS-m,loss:m==null?0:(allS-m)*S.length/Nn};}).filter(x=>x.n>=3&&x.gap>0).sort((a,b)=>b.loss-a.loss).slice(0,8);
+  const lmax=Math.max(0.01,...imp.map(x=>x.loss));
+  const impH=imp.length?`<table class="tbl"><thead><tr><th>不満の話題</th><th class="num">悪い声</th><th class="num">書いた人の満足度</th><th class="num">館全体との差</th><th style="width:34%">館全体の満足度を下げている大きさ（目安）</th></tr></thead><tbody>
+      ${imp.map((x,i)=>`<tr><td>${esc(x.l)}${i===0?'<span class="mk">まず直す</span>':''}</td><td class="num">${num(x.n)}件</td><td class="num">${f2(x.m)}</td><td class="num">−${x.gap.toFixed(2)}</td><td><div class="bt" style="height:10px;background:var(--neufill);border-radius:999px;position:relative"><span style="position:absolute;left:0;top:0;bottom:0;border-radius:999px;width:${(x.loss/lmax*100).toFixed(1)}%;background:#bf5340"></span></div></td></tr>`).join('')}</tbody></table>
+      <div class="cnote" style="margin-top:8px">その話題に不満を書いた人の満足度が館全体よりどれだけ低いかに、人数の多さを掛けた目安です。上にあるほど、直したときに館全体の満足度が上がりやすい話題です。</div>`:'<div class="empty">満足度を目立って下げている不満の話題は見つかりませんでした。</div>';
+  host.innerHTML=`${ansBox(`劇場満足度は<b>${f2(allS)}</b>点（${esc(C.l)} ${f2(mean(C.recs,r=>r.sat))}点）、推奨度は<b>${MET.nps.fmt(nps(R))}</b>。${imp.length?`満足度をいちばん下げている不満は <b>「${esc(imp[0].l)}」</b>（書いた人は平均${f2(imp[0].m)}点、館全体より${imp[0].gap.toFixed(2)}点低い）です。`:''}`)}
+    ${card(`${cardH('直すと満足度が上がりそうな点','wrench','お客様の不満の話題ごとに、満足度への影響を比べました')}<div class="tw">${impH}</div>${prov(R)}`)}
+    <div class="g2 mt">
     ${card(`${cardH('人にすすめたいか（推奨度）','megaphone',`推奨度 ${MET.nps.fmt(nps(R))}（比較 ${MET.nps.fmt(nps(C.recs))}）`)}
       <div style="margin:6px 0 4px;font-size:12px;color:var(--sub)">この館</div>${sbar([{l:'すすめたい（9〜10点）',v:pro,c:DIV.pos},{l:'どちらでもない（7〜8点）',v:pas,c:DIV.neu},{l:'すすめない（0〜6点）',v:det,c:DIV.neg}])}
       <div style="margin:14px 0 4px;font-size:12px;color:var(--sub)">${esc(C.l)}</div>${sbar([{l:'すすめたい',v:cpro,c:DIV.pos},{l:'どちらでもない',v:100-cpro-cdet,c:DIV.neu},{l:'すすめない',v:cdet,c:DIV.neg}])}
-      ${prov(R)}`)}</div>
-    <div class="g2 mt">${card(`${cardH('体験5項目の評価','star','完全版の設問で回答した人のみ')}${axHTML}${prov(F.length?F:R)}`)}
+      ${prov(R)}`)}
+    ${card(`${cardH('体験5項目の評価','star','完全版の設問で回答した人のみ')}${axHTML}${prov(F.length?F:R)}`)}</div>
+    <div class="g2 mt">${card(`${cardH('劇場満足度の分布','bar-chart-3','0〜10点の回答の割合')}<div class="chartbox" style="height:240px"><canvas id="cSatD"></canvas></div>${prov(R)}`)}
     ${card(`${cardH('劇場満足度と作品満足度の関係','link','作品の満足度ごとの劇場満足度')}
       <div class="chartbox" style="height:240px"><canvas id="cSatF"></canvas></div><div class="cnote" style="margin-top:8px">作品に満足した人ほど劇場の評価も高くなります。作品の出来に左右されない館の評価を見るには、同じ作品満足度どうしで比べます。</div>${prov(R)}`)}</div>
     ${sec('users','区分ごとの劇場満足度','回答が少ない区分は「参考」。「高い／低い」は偶然の範囲を超えた差')}
@@ -2028,20 +2078,26 @@ RENDERERS.cs=host=>{
    ============================================================================ */
 function setOpsMetric(m){state.opsMetric=m;render();}
 RENDERERS.ops=host=>{
-  const k=state.theater,R=recsOf(k),m=state.opsMetric,dw=[1,2,3,4,5,6,0],MINC=m==='n'?0:8;
+  let m=state.opsMetric;if(m==='n')m=state.opsMetric='sat';
+  const k=state.theater,R=recsOf(k),dw=[1,2,3,4,5,6,0],MINC=8,all=MET[m].get(R);
   const cell=(d,s)=>R.filter(r=>r.dow===d&&r.slot===s);
-  const grid=dw.map(d=>SLOTS.map((_,s)=>{const S=cell(d,s);return {S,v:S.length>=Math.max(1,MINC)?MET[m].get(S):null};}));
-  const vs=grid.flat().map(c=>c.v).filter(v=>v!=null),mn=Math.min(...vs),mx=Math.max(...vs);
-  const col=v=>v==null?'':heatBg((v-mn)/((mx-mn)||1));
-  const tbl=`<table class="hm"><thead><tr><th></th>${SLOTS.map(s=>`<th>${s}</th>`).join('')}<th>合計</th></tr></thead><tbody>
-    ${dw.map((d,i)=>`<tr><th class="rl">${WD[d]}曜</th>${grid[i].map(c=>c.v==null?`<td class="few">${c.S.length?c.S.length+'件':'—'}<small>少ない</small></td>`:`<td style="${col(c.v)}">${MET[m].fmt(c.v)}<small>${num(c.S.length)}件</small></td>`).join('')}
-      <td style="background:var(--neufill)">${MET[m].fmt(MET[m].get(R.filter(r=>r.dow===d)))}</td></tr>`).join('')}
-    <tr><th class="rl">合計</th>${SLOTS.map((_,s)=>`<td style="background:var(--neufill)">${MET[m].fmt(MET[m].get(R.filter(r=>r.slot===s)))}</td>`).join('')}<td style="background:var(--neufill)">${MET[m].fmt(MET[m].get(R))}</td></tr></tbody></table>`;
-  host.innerHTML=`<div class="ctl"><span class="lb">色で見る指標</span>${seg2(m,[['n','回答数'],['sat','劇場満足度'],['nps','推奨度'],['fsat','作品満足度']],'setOpsMetric')}</div>
-    ${card(`${cardH('曜日×上映の開始時間帯のヒートマップ','grid-3x3',m==='n'?'色が濃いほど回答が多い':`色が濃いほど高い。回答${MINC}件未満のマスは斜線`)}<div class="tw">${tbl}</div>
+  const grid=dw.map(d=>SLOTS.map((_,s)=>{const S=cell(d,s);return {d,s,S,n:S.length,v:S.length>=MINC?MET[m].get(S):null};}));
+  const flat=grid.flat(),mxN=Math.max(1,...flat.map(c=>c.n));
+  const lowT=m==='nps'?10:0.4;
+  const tbl=`<table class="hm hm2"><thead><tr><th></th>${SLOTS.map(s=>`<th>${s}</th>`).join('')}<th>曜日の計</th></tr></thead><tbody>
+    ${dw.map((d,i)=>`<tr><th class="rl">${WD[d]}曜</th>${grid[i].map(c=>{const low=c.v!=null&&all!=null&&all-c.v>=lowT;return `<td class="${low?'lowsat':''}" style="${heatBg(c.n/mxN,.03,.7)}">${c.v==null?'<span style="opacity:.6">—</span>':(low?'▼':'')+MET[m].fmt(c.v)}<small>${num(c.n)}件</small></td>`;}).join('')}
+      <td style="background:var(--neufill)">${MET[m].fmt(MET[m].get(R.filter(r=>r.dow===d)))}<small>${num(R.filter(r=>r.dow===d).length)}件</small></td></tr>`).join('')}
+    <tr><th class="rl">時間帯の計</th>${SLOTS.map((_,s)=>`<td style="background:var(--neufill)">${MET[m].fmt(MET[m].get(R.filter(r=>r.slot===s)))}<small>${num(R.filter(r=>r.slot===s).length)}件</small></td>`).join('')}<td style="background:var(--neufill)">${MET[m].fmt(all)}</td></tr></tbody></table>`;
+  const busy=[...flat].sort((x,y)=>y.n-x.n).slice(0,2),worst=flat.filter(c=>c.v!=null).sort((x,y)=>x.v-y.v)[0];
+  const nm=c=>`${WD[c.d]}曜の${SLOTS[c.s]}`;
+  const rows=SLOTS.map((l,i)=>{const S=R.filter(r=>r.slot===i),N=S.filter(r=>r.opinion&&textSent(r.opinion)==='neg'),th=themeCounts(N,'opinion');return {l,n:S.length,v:MET[m].get(S),neg:N.length,w:S.filter(r=>r.opinion).length,th};}).filter(x=>x.n);
+  host.innerHTML=`${ansBox(`回答が多い（＝お客様が多い）のは <b>${busy.map(nm).join('</b>と<b>')}</b>。${worst&&all-worst.v>=lowT?`${MET[m].l}がいちばん低いのは <b>${nm(worst)}</b>（${MET[m].fmt(worst.v)}・館全体 ${MET[m].fmt(all)}）です。`:`${MET[m].l}が目立って低い時間帯はありません（回答8件以上のマスで比べています）。`}`)}
+    <div class="ctl"><span class="lb">マスの数字</span>${seg2(m,[['sat','劇場満足度'],['nps','推奨度'],['fsat','作品満足度']],'setOpsMetric')}</div>
+    ${card(`${cardH('曜日×上映の開始時間帯のヒートマップ','grid-3x3','色の濃さ＝回答の多さ（混み具合の目安）、数字＝選んだ指標。赤い▼は館全体より低いマス。回答8件未満は「—」')}<div class="tw">${tbl}</div>
       <div class="cnote" style="margin-top:10px">時間帯は回答者が答えた上映の開始時刻で分けています。回答数は来場者数そのものではなく、アンケートに答えた人の数です。</div>${prov(R)}`)}
-    <div class="g2 mt">${card(`${cardH('時間帯ごとの劇場満足度','clock')}${segTable(R,r=>r.slot==null?null:SLOTS[r.slot],SLOTS)}${prov(R)}`)}
-      ${card(`${cardH('平日と土日祝','calendar-days','GWの祝日・振替休日は土日祝に入れています')}${segTable(R,r=>r.dow==null?null:dayType(r),['平日','土日祝'])}${prov(R)}`)}</div>`;
+    ${card(`${cardH('時間帯ごとに多い不満の話題','message-square-warning','その時間帯に観た人の「悪い」声から。人の配置や売店の準備の手がかり')}<div class="tw"><table class="tbl"><thead><tr><th>時間帯</th><th class="num">回答</th><th class="num">${MET[m].l}</th><th class="num">悪い声</th><th>多い話題</th></tr></thead><tbody>
+      ${rows.map(x=>`<tr class="${x.n<LOW_N?'n-low':''}"><td>${x.l}${x.n<LOW_N?'<span class="ref">参考</span>':''}</td><td class="num">${num(x.n)}</td><td class="num">${MET[m].fmt(x.v)}</td><td class="num">${num(x.neg)}件</td><td>${x.th.slice(0,3).map(t=>`<span class="tag" style="border-radius:999px">${esc(t.l)} ${t.n}</span>`).join(' ')||'<span class="muted">—</span>'}</td></tr>`).join('')}
+      </tbody></table></div>`,'mt')}`;
 };
 
 /* ============================================================================
@@ -2101,17 +2157,15 @@ RENDERERS.voc=host=>{
   const D=ancD(k),isNew=r=>r.date>addDays(D,-3);
   const N3=recsDaily(k).filter(r=>isNew(r)&&r[src]&&sentOf(r)==='neg').sort((x,y)=>y.date-x.date||x.sat-y.sat);
   const wn=wk(k,'n'),negWk=o=>o.filter(r=>r[src]&&sentOf(r)==='neg').length;
-  host.innerHTML=`<div class="ctl"><span class="lb">声の種類</span>${seg2(src,[['opinion','劇場へのご意見'],['impress','作品の感想']],"(v=>setVoc('vocSrc',v))")}</div>
+  const nTh=themeCounts(wn.a.filter(r=>r[src]&&sentOf(r)==='neg'),src);
+  host.innerHTML=`${ansBox(`直近7日に届いた悪い声は<b>${num(negWk(wn.a))}</b>件（前の7日 ${num(negWk(wn.b))}件）。${nTh.length?`多い話題は ${nTh.slice(0,2).map(x=>`「${esc(x.l)}」${num(x.n)}件`).join('、')}です。`:''}`)}
+    <div class="ctl"><span class="lb">声の種類</span>${seg2(src,[['opinion','劇場へのご意見'],['impress','作品の感想']],"(v=>setVoc('vocSrc',v))")}</div>
     ${card(`${cardH('新しく届いた悪い声','bell',`${fmtD(addDays(D,-2))}〜${fmtD(D)}の${num(N3.length)}件。直近7日の悪い声は${num(negWk(wn.a))}件（前の7日 ${num(negWk(wn.b))}件）`)}
       <div class="nv">${N3.slice(0,6).map(r=>`<div class="nv-i"><span class="newb">NEW</span>${esc(clip(r[src],140))}<div class="m"><span>${fmtD(r.date)}</span><span>劇場 ${r.sat}点</span><span>${esc(r.age)}・${esc(r.gen)}</span><span>${esc(r.title)}</span>${themesOf(r[src]).slice(0,3).map(t=>`<span class="tag" style="border-radius:999px">${esc(t)}</span>`).join('')}${isChainView(k)?`<span>${esc(r.th)}</span>`:''}</div></div>`).join('')||'<div class="empty">直近3日に悪い声は届いていません。</div>'}</div>
       ${N3.length>6?`<div style="margin-top:10px"><button class="lbtn" onclick="state.vocSent='neg';state.vocPage=1;render();document.getElementById('vocList').scrollIntoView({behavior:'smooth'})">残り${num(N3.length-6)}件も見る →</button></div>`:''}`,'')}
-    <div class="g2 mt">${card(`${cardH('話題ごとの件数とセンチメント','tags',`${num(W.length)}件の記述から、言葉で話題を分けました（1件が複数の話題に入ることがあります）`)}
+    ${card(`${cardH('話題ごとの件数とセンチメント','tags',`${num(W.length)}件の記述を言葉で話題に分けました。棒を押すと、その話題の声に絞り込めます`)}
         <div class="chartbox" style="height:${Math.max(200,tsent.length*26+40)}px"><canvas id="cTheme"></canvas></div>
-        <div class="cnote" style="margin-top:8px">センチメントは、書かれた文章の中身で分けています（ほめる言葉が多い＝良い、不満を表す言葉が多い＝悪い、両方が同じくらいのもの・「〜してほしい」などの要望だけのもの＝どちらでもない）。言葉の数で機械的に分けているため、皮肉や遠回しな言い方は取りこぼすことがあります。</div>${prov(W)}`)}
-      ${card(`${cardH('書いてくれた人の割合','pen-line')}
-        ${kgridH([{k:'記述のあった回答',v:num(W.length),u:'件'},{k:'記述率',v:f1(W.length/R.length*100),u:'%'},{k:'満足度0〜6点の人の記述率',v:f1(share(R.filter(r=>r.sat<=6),r=>!!r[src])),u:'%'},{k:'満足度9〜10点の人の記述率',v:f1(share(R.filter(r=>r.sat>=9),r=>!!r[src])),u:'%'}])}
-        <div class="cnote" style="margin-top:12px">「特になし」などの記述は数に入れていません。</div>
-        ${sec('list','話題の多い順','')}${rankList(th,W.length,8)}${prov(W)}`)}</div>
+        <details class="how" style="margin-top:8px"><summary>センチメントの分け方</summary><div class="how-b">書かれた文章の中身で分けています（ほめる言葉が多い＝良い、不満を表す言葉が多い＝悪い、両方が同じくらいのもの・「〜してほしい」などの要望だけのもの＝どちらでもない）。言葉の数で機械的に分けているため、皮肉や遠回しな言い方は取りこぼすことがあります。1件が複数の話題に入ることがあります。</div></details>`,'mt')}
     <div class="filterbar mt" id="vocList" style="border-radius:14px">
       <span class="lb" style="font-size:12px;font-weight:700;color:var(--sub)">しぼり込み</span>
       <select class="fsel" onchange="setVoc('vocSent',this.value)"><option value="all">センチメント：すべて</option>${['pos','neu','neg'].map(s=>`<option value="${s}"${state.vocSent===s?' selected':''}>${SENT_L[s]}</option>`).join('')}</select>
@@ -2123,7 +2177,7 @@ RENDERERS.voc=host=>{
       <div class="vmeta"><span class="vscore ${s}">${SENT_L[s]}</span><span>劇場 ${r.sat}点</span><span>作品 ${r.fsat==null?'—':r.fsat+'点'}</span><span>${esc(r.age)}・${esc(r.gen)}</span><span>${esc(r.title)}</span><span>${fmtD(r.date)}</span>${isChainView(k)?`<span>${esc(r.th)}</span>`:''}${themesOf(r[src]).map(t=>`<span class="tag" style="border-radius:999px">${esc(t)}</span>`).join('')}</div></div>`;}).join('')||'<div class="empty">条件に合う声はありません。</div>'}</div>
     ${pages>1?`<div class="pager"><button class="lbtn" ${state.vocPage<=1?'disabled':''} onclick="state.vocPage--;render()">← 前へ</button><span>${state.vocPage} / ${pages}</span><button class="lbtn" ${state.vocPage>=pages?'disabled':''} onclick="state.vocPage++;render()">次へ →</button></div>`:''}`;
   mkChart('cTheme',{type:'bar',data:{labels:tsent.map(x=>x.l),datasets:[{label:'良い',data:tsent.map(x=>x.pos),backgroundColor:DIV.pos},{label:'どちらでもない',data:tsent.map(x=>x.neu),backgroundColor:DIV.neu},{label:'悪い',data:tsent.map(x=>x.neg),backgroundColor:DIV.neg}]},
-    options:opts({indexAxis:'y',interaction:{mode:'index',axis:'y',intersect:false},scales:{x:{stacked:true,beginAtZero:true,grid:{color:'#f1eee8'}},y:{stacked:true,grid:{display:false},ticks:{font:{size:11,family:"'Noto Sans JP',sans-serif"}}}}})});
+    options:opts({indexAxis:'y',interaction:{mode:'index',axis:'y',intersect:false},onClick:(e,els,ch)=>{const p=ch.scales.y.getValueForPixel(e.y);const x=tsent[Math.round(p)];if(!x)return;state.vocTheme=x.l;state.vocPage=1;render();setTimeout(()=>{const el=$('vocList');if(el)el.scrollIntoView({behavior:'smooth'});},50);},onHover:(e,els)=>{e.native.target.style.cursor='pointer';},scales:{x:{stacked:true,beginAtZero:true,grid:{color:'#f1eee8'}},y:{stacked:true,grid:{display:false},ticks:{font:{size:11,family:"'Noto Sans JP',sans-serif"}}}}})});
 };
 function kgridH(cells){return `<div class="kgrid" style="grid-template-columns:repeat(2,1fr)">${cells.map(c=>`<div class="kcell"><span class="k">${esc(c.k)}</span><span class="v">${c.v}${c.u?`<span class="u" style="font-size:12px;color:var(--sub);margin-left:2px">${c.u}</span>`:''}</span></div>`).join('')}</div>`;}
 
@@ -2135,25 +2189,26 @@ RENDERERS.audience=host=>{
   const gen=GEN_L.map(g=>({l:g,v:share(R,r=>r.gen===g)}));
   const fr=FREQ_L.map((f,i)=>({l:FREQ_SHOW[f],v:share(R,r=>r.freq===f),c:P.freq[i]}));
   const cfr=FREQ_L.map((f,i)=>({l:FREQ_SHOW[f],v:share(CR,r=>r.freq===f),c:P.freq[i]}));
-  const F=R.filter(r=>r.full),CF=CR.filter(r=>r.full);
+  const F=R.filter(r=>r.full),CF=CR.filter(r=>r.full),FB=CF.length?CF:recsAll().filter(r=>r.full);
   const partyR=R.filter(r=>r.party);
-  host.innerHTML=`<div class="g2">${card(`${cardH('年代と性別','users','この館の回答者の構成')}<div class="chartbox" style="height:250px"><canvas id="cAge"></canvas></div>
-        <div style="margin-top:12px">${sbar(gen.map((g,i)=>({l:g.l,v:g.v,c:[P.female,P.male,'#c3ccd4'][i]})))}</div>${prov(R)}`)}
-      ${card(`${cardH('年代の構成を比べる','scale',`比較＝${C.l}`)}${lg}${distBars(R,CR,r=>r.age,AGE_L)}${prov(R)}`)}</div>
-    <div class="g2 mt">${card(`${cardH('映画を観る頻度','repeat','映画館で映画を観る回数（年）')}<div style="font-size:12px;color:var(--sub);margin-bottom:4px">この館</div>${sbar(fr)}<div style="font-size:12px;color:var(--sub);margin:14px 0 4px">${esc(C.l)}</div>${sbar(cfr)}${prov(R)}`)}
-      ${card(`${cardH('だれと来たか','users-round')}${lg}${distBars(R,CR,r=>r.comp,COMP_L)}
-        <div class="cnote" style="margin-top:10px">グループで来た人の平均人数 <b class="num-font">${f1(avg(partyR.filter(r=>r.party>1).map(r=>r.party)))}</b>人（本人を含む）</div>${prov(R)}`)}</div>
-    <div class="g2 mt">${card(`${cardH('この作品を観た回数','clapperboard')}${lg}${distBars(R,CR,r=>r.visit,VISIT_L)}${prov(R)}`)}
-      ${card(`${cardH('チケットの買い方','ticket')}${lg}${distBars(R,CR,r=>r.buy,null,{top:5})}${prov(R)}`)}</div>
-    <div class="g2 mt">${card(`${cardH('使った割引','badge-percent','複数の割引は主なもの1つ')}${lg}${distBars(R,CR,r=>r.disc,null,{top:7})}${prov(R)}`)}
-      ${card(`${cardH('観ると決めた時期と劇場で使ったもの','shopping-bag','完全版の設問で回答した人のみ')}
-        ${F.length>=LOW_N?`${lg}${distBars(F,CF.length?CF:recsAll().filter(r=>r.full),r=>r.decide,DECIDE_L)}
-          <div style="margin-top:14px;font-size:12px;font-weight:700;color:var(--ink2)">劇場で使ったもの（複数回答）</div>
-          ${distBars(F,CF.length?CF:recsAll().filter(r=>r.full),r=>r.service.length?r.service:['使っていない'],['フード・ドリンク購入','パンフ・グッズ購入','座席アップグレード','使っていない'])}`
-          :`<div class="empty">この館の回答は短縮版の設問のため、観ると決めた時期と劇場で使ったもの（売店・グッズ・座席のグレードアップ）は取っていません。</div>`}${prov(F.length?F:R)}`)}</div>`;
-  const ages=AGE_L;
-  mkChart('cAge',{type:'bar',data:{labels:ages,datasets:GEN_L.map((g,i)=>({label:g,data:ages.map(a=>R.filter(r=>r.age===a&&r.gen===g).length/R.length*100),backgroundColor:[P.female,P.male,'#c3ccd4'][i],borderRadius:3}))},
-    options:opts({scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{callback:v=>v+'%'}}},plugins:{tooltip:{callbacks:{label:c=>`${c.dataset.label} ${c.raw.toFixed(1)}%`}}}})});
+  /* 比較と比べて特に違う点を3つ */
+  const dims=[['年代',r=>r.age],['性別',r=>r.gen],['同行者',r=>r.comp],['映画を観る頻度',r=>FREQ_SHOW[r.freq]||r.freq],['この作品を観た回数',r=>r.visit],['チケットの買い方',r=>r.buy],['割引',r=>r.disc]];
+  const fts=[];dims.forEach(([nm,f])=>{countBy(R,f).forEach(x=>{if(x.l==null||x.l==='不明'||x.n<LOW_N)return;const p=x.n/R.length*100,c=share(CR,r=>f(r)===x.l);if(c==null)return;fts.push({nm,l:x.l,p,c,d:p-c});});});
+  const top3=fts.sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).filter((x,i,arr)=>arr.findIndex(y=>y.nm===x.nm)===i).slice(0,3);
+  const svc=F.length>=LOW_N?card(`${cardH('劇場で使ったもの（売店・グッズ・座席）','shopping-bag','完全版の設問で回答した人のみ。売上に直結する行動')}${lg}${distBars(F,FB,r=>r.service.length?r.service:['使っていない'],['フード・ドリンク購入','パンフ・グッズ購入','座席アップグレード','使っていない'])}
+        <div style="margin-top:14px;font-size:12px;font-weight:700;color:var(--ink2)">観ると決めた時期</div>${distBars(F,FB,r=>r.decide,DECIDE_L)}${prov(F)}`):'';
+  host.innerHTML=`${ansBox(top3.length?`${esc(C.l)}と比べて特に違うのは、${top3.map(x=>`<b>${esc(x.nm)}「${esc(x.l)}」</b>が${x.d>0?'多い':'少ない'}（${f1(x.p)}%、比較 ${f1(x.c)}%）`).join('、')}点です。`:'比較と比べて、客層に大きな違いはありません。')}
+    ${top3.length?`<div class="ft3">${top3.map(x=>`<div class="ft"><div class="k">${esc(x.nm)}</div><div class="v">「${esc(x.l)}」が${x.d>0?'多い':'少ない'}</div><div class="s">${f1(x.p)}%（比較 ${f1(x.c)}%）<span class="wk" style="margin-left:6px">${x.d>0?'+':'−'}${Math.abs(x.d).toFixed(1)}pt</span></div></div>`).join('')}</div>`:''}
+    ${svc?`<div class="mt">${svc}</div>`:''}
+    <div class="g2 mt">${card(`${cardH('年代と性別','users',`比較＝${C.l}`)}${lg}${distBars(R,CR,r=>r.age,AGE_L)}
+        <div style="margin-top:14px">${sbar(gen.map((g,i)=>({l:g.l,v:g.v,c:[P.female,P.male,'#c3ccd4'][i]})))}</div>${prov(R)}`)}
+      ${card(`${cardH('映画を観る頻度','repeat','映画館で映画を観る回数（年）')}<div style="font-size:12px;color:var(--sub);margin-bottom:4px">この館</div>${sbar(fr)}<div style="font-size:12px;color:var(--sub);margin:14px 0 4px">${esc(C.l)}</div>${sbar(cfr)}${prov(R)}`)}</div>
+    <div class="g2 mt">${card(`${cardH('だれと来たか','users-round')}${lg}${distBars(R,CR,r=>r.comp,COMP_L)}
+        <div class="cnote" style="margin-top:10px">グループで来た人の平均人数 <b class="num-font">${f1(avg(partyR.filter(r=>r.party>1).map(r=>r.party)))}</b>人（本人を含む）</div>${prov(R)}`)}
+      ${card(`${cardH('この作品を観た回数','clapperboard')}${lg}${distBars(R,CR,r=>r.visit,VISIT_L)}${prov(R)}`)}</div>
+    <div class="g2 mt">${card(`${cardH('チケットの買い方','ticket')}${lg}${distBars(R,CR,r=>r.buy,null,{top:5})}${prov(R)}`)}
+      ${card(`${cardH('使った割引','badge-percent','複数の割引は主なもの1つ')}${lg}${distBars(R,CR,r=>r.disc,null,{top:7})}${prov(R)}`)}</div>
+    ${svc?'':`<div class="cnote mt">この館の回答は短縮版の設問のため、劇場で使ったもの（売店・グッズ・座席のグレードアップ）と観ると決めた時期は取っていません。</div>`}`;
 };
 
 /* ============================================================================
@@ -2163,16 +2218,19 @@ RENDERERS.access=host=>{
   const k=state.theater,R=recsOf(k),C=cmpRecs(k),CR=C.recs,lg=legendSelfCmp(C.l);
   const prefs=countBy(R,r=>r.pref);
   const reasonR=R.filter(r=>r.reasons.length),reasonC=CR.filter(r=>r.reasons.length);
-  host.innerHTML=`<div class="g2">${card(`${cardH('家から映画館までの時間','clock')}${lg}${distBars(R,CR,r=>r.time,TIME_L)}${prov(R)}`)}
+  const rs=countBy(reasonR,r=>r.reasons).filter(x=>x.n>=10).map(x=>({l:x.l,p:x.n/reasonR.length*100,c:share(reasonC,r=>r.reasons.includes(x.l))})).filter(x=>x.c!=null).map(x=>({...x,d:x.p-x.c})).sort((a,b)=>b.d-a.d);
+  host.innerHTML=`${rs.length?ansBox(`この館が選ばれる理由で、${esc(C.l)}より多いのは <b>${rs.slice(0,2).map(x=>`「${esc(x.l)}」（${f1(x.p)}%、比較 ${f1(x.c)}%）`).join('、')}</b>。少ないのは「${esc(rs[rs.length-1].l)}」（${f1(rs[rs.length-1].p)}%、比較 ${f1(rs[rs.length-1].c)}%）です。`):''}
+    <div class="g2">${card(`${cardH('この映画館を選んだ理由','map-pin','複数回答。比較の灰色の縦線より多い理由が、この館の強み')}${lg}${distBars(reasonR,reasonC,r=>r.reasons,null,{top:12})}${prov(reasonR)}`)}
+      ${card(`${cardH('理由ごとの劇場満足度','star','その理由を選んだ人の満足度')}${segTable(R,r=>r.reasons,null)}${prov(R)}`)}</div>
+    <div class="g2 mt">${card(`${cardH('家から映画館までの時間','clock')}${lg}${distBars(R,CR,r=>r.time,TIME_L)}${prov(R)}`)}
       ${card(`${cardH('来た手段','train-front')}${lg}${distBars(R,CR,r=>r.means,MEANS_L)}${prov(R)}`)}</div>
-    ${card(`${cardH('手段×時間','grid-3x3','来た手段ごとの、かかった時間の割合（行ごとに100%）')}<div class="tw"><table class="tbl"><thead><tr><th>手段</th><th class="num">回答</th>${TIME_L.map(t=>`<th class="num">${t}</th>`).join('')}<th class="num">劇場満足度</th></tr></thead><tbody>
-      ${MEANS_L.map(m=>{const S=R.filter(r=>r.means===m);if(!S.length)return '';return `<tr class="${S.length<LOW_N?'n-low':''}"><td>${m}${S.length<LOW_N?'<span class="ref">参考</span>':''}</td><td class="num">${num(S.length)}</td>${TIME_L.map(t=>{const p=share(S,r=>r.time===t);return `<td class="num" style="${heatBg(p/100,.03,.55)}">${f1(p)}%</td>`;}).join('')}<td class="num">${f2(mean(S,r=>r.sat))}</td></tr>`;}).join('')}
-      </tbody></table></div>${prov(R)}`,'mt')}
-    <div class="g2 mt">${card(`${cardH('この映画館を選んだ理由','map-pin','複数回答。比較の灰色の縦線より多い理由が、この館の強み')}${lg}${distBars(reasonR,reasonC,r=>r.reasons,null,{top:12})}${prov(reasonR)}`)}
-      ${card(`${cardH('理由ごとの劇場満足度','star','その理由を選んだ人の満足度')}${segTable(R,r=>r.reasons,null)}
-        ${sec('map','住まい（都道府県）','')}${rankList(prefs,R.length,6)}${prov(R)}`)}</div>
     <div class="g2 mt">${card(`${cardH('作品を知ったきっかけ','radio','複数回答')}${rankList(countBy(R,r=>r.aware),R.length,10)}${prov(R)}`)}
-      ${card(`${cardH('作品を観た理由','heart','複数回答')}${rankList(countBy(R,r=>r.why),R.length,10)}${prov(R)}`)}</div>`;
+      ${card(`${cardH('作品を観た理由','heart','複数回答')}${rankList(countBy(R,r=>r.why),R.length,10)}${prov(R)}`)}</div>
+    <details class="fold mt"><summary>くわしく：手段×時間、住まい（都道府県）</summary>
+      <div class="g2" style="margin-top:12px">${card(`${cardH('手段×時間','grid-3x3','来た手段ごとの、かかった時間の割合（行ごとに100%）')}<div class="tw"><table class="tbl"><thead><tr><th>手段</th><th class="num">回答</th>${TIME_L.map(t=>`<th class="num">${t}</th>`).join('')}<th class="num">劇場満足度</th></tr></thead><tbody>
+        ${MEANS_L.map(m=>{const S=R.filter(r=>r.means===m);if(!S.length)return '';return `<tr class="${S.length<LOW_N?'n-low':''}"><td>${m}${S.length<LOW_N?'<span class="ref">参考</span>':''}</td><td class="num">${num(S.length)}</td>${TIME_L.map(t=>{const p=share(S,r=>r.time===t);return `<td class="num" style="${heatBg(p/100,.03,.55)}">${f1(p)}%</td>`;}).join('')}<td class="num">${f2(mean(S,r=>r.sat))}</td></tr>`;}).join('')}
+        </tbody></table></div>`)}
+        ${card(`${cardH('住まい（都道府県）','map')}${rankList(prefs,R.length,8)}`)}</div></details>`;
 };
 
 /* ============================================================================
@@ -2191,12 +2249,14 @@ RENDERERS.title=host=>{
   const R7=lastDays(recsDaily(k),7),nx7=countBy(R7,r=>r.next);
   const nxRows=nx.slice(0,10).map(x=>{const r7=nx7.find(y=>y.l===x.l);return {...x,p7:r7&&R7.length?r7.n/R7.length*100:0};});
   const nxMax=Math.max(1,...nxRows.map(x=>Math.max(x.n/R.length*100,x.p7)));
-  host.innerHTML=`<div class="g2">${card(`${cardH('これから観たい作品','calendar-plus','複数回答。公開時の上映回・スクリーンの割り当ての手がかり')}
+  const big=titleRows(R).filter(r=>r.n>=LOW_N),topF=new Set([...big].sort((a,b)=>b.fsat-a.fsat).slice(0,3).map(r=>r.title)),topA=new Set([...big].sort((a,b)=>b.again-a.again).slice(0,3).map(r=>r.title)),nxS=new Set(nx.slice(0,10).map(x=>x.l));
+  host.innerHTML=`${ansBox(`これから観たい人がいちばん多いのは <b>『${esc(nx[0]?nx[0].l:'—')}』</b>${nx[0]?`（${f1(nx[0].n/R.length*100)}%）`:''}。もう一度観るなら <b>${esc(ad[0]?ad[0].l:'—')}</b> の希望が多く、${big.length?`作品満足度が高いのは <b>『${esc([...big].sort((a,b)=>b.fsat-a.fsat)[0].title)}』</b>です。`:''}`)}
+    <div class="g2">${card(`${cardH('これから観たい作品','calendar-plus','複数回答。公開時の上映回・スクリーンの割り当ての手がかり')}
         ${nxRows.length?`<div class="leg"><span><i style="background:${COL.self}"></i>${esc(periodLabel())}</span><span><i class="ln" style="background:${COL.cmpLine}"></i>直近7日</span></div>`+nxRows.map(x=>brow(x.l,x.n/R.length*100,nxMax*1.1,COL.self,x.p7,v=>v.toFixed(1)+'%')).join(''):'<div class="empty">回答がありません。</div>'}${prov(R)}`)}
       ${card(`${cardH('もう一度観るならどの形式で','repeat-2','「別の形式でもう一度」と答えた人の希望（複数回答）。特別な上映形式の回を増やす手がかり')}${ad.length?rankList(ad,R.filter(r=>r.againFmt).length,8):'<div class="empty">回答がありません。</div>'}${prov(R.filter(r=>r.againFmt))}`)}</div>
     <div class="ctl mt"><span class="lb">表示する作品</span>${seg2(String(state.titleMin),[['1','すべて'],['10','回答10件以上'],['30','30件以上']],'setTitleMin')}<span class="muted" style="font-size:12px">${num(rows.length)}作品</span></div>
     ${card(`${cardH('作品ごとの評価','clapperboard','見出しを押すと並べ替えられます。回答30件未満は参考値')}<div class="tw"><table class="tbl"><thead><tr><th>作品</th>${th('n','回答')}${th('fsat','作品満足度')}${th('sat','劇場満足度')}${th('nps','推奨度')}${th('again','もう一度観たい')}${th('repeat','2回目以上')}${th('plf','特別な上映形式')}${th('female','女性')}<th>多い年代</th></tr></thead><tbody>
-      ${rows.map(r=>`<tr class="${r.n<LOW_N?'n-low':''}"><td class="tl"><div class="tt"><span class="tt-po">${posterArt(r.title)}</span><span title="${esc(r.title)}">${esc(r.title)}</span></div></td><td class="num">${num(r.n)}</td><td class="num">${f2(r.fsat)}</td><td class="num">${f2(r.sat)}</td><td class="num">${MET.nps.fmt(r.nps)}</td><td class="num">${pc(r.again)}</td><td class="num">${pc(r.repeat)}</td><td class="num" title="${esc(r.plfTop)}">${pc(r.plf)}</td><td class="num">${pc(r.female)}</td><td>${esc(r.age)}</td></tr>`).join('')}
+      ${rows.map(r=>`<tr class="${r.n<LOW_N?'n-low':''}"><td class="tl"><div class="tt"><span class="tt-po">${posterArt(r.title)}</span><span title="${esc(r.title)}">${esc(r.title)}${topF.has(r.title)?'<span class="mk">評価が高い</span>':''}${topA.has(r.title)?'<span class="mk">もう一度観たい</span>':''}${nxS.has(r.title)?'<span class="mk">観たい人が多い</span>':''}</span></div></td><td class="num">${num(r.n)}</td><td class="num">${f2(r.fsat)}</td><td class="num">${f2(r.sat)}</td><td class="num">${MET.nps.fmt(r.nps)}</td><td class="num">${pc(r.again)}</td><td class="num">${pc(r.repeat)}</td><td class="num" title="${esc(r.plfTop)}">${pc(r.plf)}</td><td class="num">${pc(r.female)}</td><td>${esc(r.age)}</td></tr>`).join('')}
       </tbody></table></div><div class="cnote" style="margin-top:10px">推奨度は館をすすめたいかの点数から出しています（作品の推奨ではありません）。</div>${prov(R)}`)}
     <div class="g2 mt">${card(`${cardH('上映形式','monitor-play','観た上映の形式と、その劇場満足度')}${segTable(R,r=>r.fmt,null)}
         ${au.length?`<div style="margin-top:12px;font-size:12px;font-weight:700;color:var(--ink2)">字幕・吹替（答えた人のみ）</div>${sbar(au.map((x,i)=>({l:x.l,v:x.n/sum(au.map(y=>y.n))*100,c:CAT[i%5]})))}`:''}${prov(R)}`)}
@@ -2218,7 +2278,14 @@ RENDERERS.matrix=host=>{
   const rng={};cols.forEach(([c])=>{const v=rows.map(r=>r[c]).filter(x=>x!=null);rng[c]=[Math.min(...v),Math.max(...v)];});
   const heat=(c,v)=>{if(c==='n'||v==null)return '';const[lo,hi]=rng[c];return heatBg((v-lo)/((hi-lo)||1),.03,.4);};
   const tr=(o,cls)=>`<tr class="${cls||''}"><td class="tn">${o.self?'<b>':''}${esc(o.n_)}${o.self?'</b>':''}${o.R.length<LOW_N?'<span class="ref">参考</span>':''}</td>${cols.map(([c,,f])=>`<td class="num" style="${cls?'':heat(c,o[c])}">${f(o[c])}${c==='sat'&&o.ci?`<small style="display:block;font-size:10px;color:var(--sub)">±${o.ci.toFixed(2)}</small>`:''}</td>`).join('')}</tr>`;
-  host.innerHTML=`${a.role!=='admin'?`<div class="insight" style="margin-bottom:14px"><div class="ih"><i data-lucide="shield"></i>ほかのチェーンの館は名前を伏せています</div>自社の館は館名で、ほかの参加館は「他の参加館 A」のように表示します。並びは毎回同じです。</div>`:''}
+  const elig=rows.filter(o=>o.R.length>=LOW_N),me=memberKeys(cur);
+  const rk=(c)=>{const L=[...elig].filter(o=>o[c]!=null).sort((x,y)=>y[c]-x[c]);return L.map((o,i)=>({o,i:i+1,n:L.length})).filter(x=>me.includes(x.o.k));};
+  const fsAll=elig.map(o=>({o,v:mean(o.R.filter(r=>r.fsat>=9),r=>r.sat)})).filter(x=>x.v!=null).sort((x,y)=>y.v-x.v);
+  const rkF=fsAll.map((x,i)=>({o:x.o,i:i+1,n:fsAll.length,v:x.v})).filter(x=>me.includes(x.o.k));
+  const rcard=(l,L,fmt,c)=>`<div class="rk-c"><div class="k">${l}</div>${L.length===1?`<div class="v">${L[0].i}<small>位 / ${L[0].n}館</small></div><div class="s">${fmt(c?L[0].o[c]:L[0].v)}</div>`:L.length?`<div class="s" style="margin-top:4px;line-height:1.8">${L.map(x=>`${esc(x.o.n_)} <b>${x.i}位</b>`).join('<br>')}</div>`:'<div class="s">回答が少なく順位なし</div>'}</div>`;
+  host.innerHTML=`${ansBox(me.length===1&&rk('sat')[0]?`参加館のうち回答${LOW_N}件以上の${rk('sat')[0].n}館の中で、劇場満足度は <b>${rk('sat')[0].i}位</b>、推奨度は <b>${rk('nps')[0]?rk('nps')[0].i:'—'}位</b>。作品に満足した人どうしで比べると <b>${rkF[0]?rkF[0].i:'—'}位</b>です。`:'参加館の中での順位を、指標ごとに並べています。')}
+    <div class="rk-cards">${rcard('劇場満足度',rk('sat'),f2,'sat')}${rcard('推奨度（NPS）',rk('nps'),MET.nps.fmt,'nps')}${rcard('もう一度観たい',rk('again'),pc,'again')}${rcard('作品をそろえた満足度',rkF,f2)}</div>
+    ${a.role!=='admin'?`<div class="insight" style="margin-bottom:14px"><div class="ih"><i data-lucide="shield"></i>ほかのチェーンの館は名前を伏せています</div>自社の館は館名で、ほかの参加館は「他の参加館 A」のように表示します。並びは毎回同じです。</div>`:''}
     ${card(`${cardH('参加館の数字を並べる','table','見出しを押すと並べ替え。色が濃いほど値が大きい。±は劇場満足度の95%の幅')}<div class="tw"><table class="tbl"><thead><tr><th>館</th>${cols.map(([c,l])=>`<th class="num sortable ${s.col===c?s.dir:''}" onclick="setMxSort('${c}')">${l}</th>`).join('')}</tr></thead><tbody>
       ${rows.map(o=>tr(o,o.self?'is-self':'')).join('')}${tr(avgRow,'is-avg')}</tbody></table></div>
       <div class="cnote" style="margin-top:10px">平均は回答者1人ずつを同じ重さで数えています（回答の多い館の影響が大きくなります）。回答の集め方（短縮版・完全版、掲示の場所）が館ごとに違うため、差を読むときは回答数と集め方もあわせて見てください。</div>${prov(all)}`)}
@@ -2226,7 +2293,8 @@ RENDERERS.matrix=host=>{
       ${card(`${cardH('作品の満足度をそろえて比べる','scale','作品満足度9〜10点の人だけの劇場満足度')}${(()=>{const L=rows.map(o=>({l:o.n_,self:o.self,S:o.R.filter(r=>r.fsat>=9)})).map(o=>({...o,v:mean(o.S,r=>r.sat)})).filter(o=>o.v!=null).sort((x,y)=>y.v-x.v);
         return L.map(o=>brow(o.l,o.v,10,o.self?COL.self:o.own?COL.sib:COL.other,mean(all.filter(r=>r.fsat>=9),r=>r.sat),f2,o.S.length)).join('');})()}
         <div class="cnote" style="margin-top:10px">作品に満足した人どうしで比べると、上映作品の違いによる差が小さくなり、館そのものの評価の差が見えやすくなります。濃い灰の縦線は試験全体。</div>${prov(all)}`)}</div>`;
-  mkChart('cMx',{type:'bubble',data:{datasets:rows.map(o=>({label:o.n_,data:[{x:o.sat,y:o.nps,r:clamp(Math.sqrt(o.n)/2.2,4,22)}],backgroundColor:o.self?COL.self:o.own?COL.sib:COL.other,borderColor:'#fff'}))},
+  mkChart('cMx',{type:'bubble',plugins:[{id:'mxlbl',afterDatasetsDraw(c){const x=c.ctx;x.save();x.font="700 11px 'Noto Sans JP',sans-serif";x.textAlign='center';c.data.datasets.forEach((d,i)=>{const el=c.getDatasetMeta(i).data[0];if(!el)return;x.fillStyle=d._self?'#2d5f96':'#4a545c';x.fillText(d.label.replace(/^他の参加館 /,''),el.x,el.y-el.options.radius-5);});x.restore();}}],
+    data:{datasets:rows.map(o=>({label:o.n_,_self:o.self,data:[{x:o.sat,y:o.nps,r:clamp(Math.sqrt(o.n)/2.2,4,22)}],backgroundColor:o.self?COL.self:o.own?COL.sib:COL.other,borderColor:o.self?'#16324f':'#fff',borderWidth:o.self?2:1}))},
     options:opts({interaction:{mode:'nearest',intersect:true},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}：満足度 ${c.raw.x.toFixed(2)}／推奨度 ${c.raw.y.toFixed(1)}`}}},
       scales:{x:{title:{display:true,text:'劇場満足度'},grid:{color:'#f1eee8'}},y:{title:{display:true,text:'推奨度'}}}})});
 };

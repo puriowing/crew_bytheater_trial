@@ -1198,6 +1198,41 @@ b.up,.up{color:#2d5f96}
 details.fold{border:1px solid var(--rule);border-radius:14px;background:#fff;padding:10px 16px}
 details.fold>summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--ink2)}
 @media(max-width:900px){.rk-cards,.ft3{grid-template-columns:1fr 1fr}.hero-s .hs-f{display:none}}
+/* これからの予定の帯（2026-12-20） */
+.sch-wrap{overflow-x:auto;margin:6px 0 4px}
+.sch{display:grid;grid-template-columns:190px repeat(14,minmax(54px,1fr));min-width:980px;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:#fff}
+.sch>div{border-top:1px solid #eef0f2;border-left:1px solid #f3f4f5;min-height:46px;padding:5px 4px;position:relative}
+.sch .hd{min-height:0;border-top:0;background:#f6f7f8;font-size:11px;color:var(--sub);text-align:center;padding:6px 2px;line-height:1.3}
+.sch .hd b{display:block;font:800 13px 'Nunito';color:var(--ink)}
+.sch .hd.we{background:#eef3f9}.sch .hd.td{background:#2d5f96;color:#fff}.sch .hd.td b{color:#fff}
+.sch .c.we{background:#f8fafc}.sch .c.td{background:#f1f5fa}
+.sch .ln{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--ink);border-left:0;padding:5px 10px}
+.sch .ln .tt-po{width:22px;height:30px;flex:none;border-radius:4px;overflow:hidden}
+.sch .ln .tt-po svg,.sch .ln .tt-po img{width:100%;height:100%;display:block;object-fit:cover}
+.sch .ln span.nm{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
+.sch .ln small{display:block;font-weight:500;color:var(--sub);font-size:10.5px}
+.ev{display:block;width:100%;text-align:left;font:700 10.5px/1.3 'Noto Sans JP',sans-serif;border-radius:7px;padding:3px 5px;margin-bottom:3px;cursor:pointer;border:1px solid #c9d8ea;background:#eef3f9;color:#16324f}
+.ev.k-busy{background:#2d5f96;border-color:#2d5f96;color:#fff}
+.ev.k-ask{background:#fff;border-color:#2d5f96;color:#16324f}
+.ev.k-stock{background:#f4efe6;border-color:#dccfb6;color:#5a4626}
+.ev.k-swap{background:#f3f4f5;border-color:#d6dade;color:#4a545c}
+.ev.k-note{background:#fdf6f4;border-color:#f0d3cc;color:#8f3b2c}
+.ev.sample{border-style:dashed}
+.ev.on{outline:2px solid #16324f;outline-offset:1px}
+.imp{display:inline-block;font-size:10.5px;font-weight:800;border-radius:999px;padding:0 8px;margin-right:4px;border:1px solid}
+.imp.k-busy{background:#2d5f96;border-color:#2d5f96;color:#fff}.imp.k-ask{background:#fff;border-color:#2d5f96;color:#16324f}
+.imp.k-stock{background:#f4efe6;border-color:#dccfb6;color:#5a4626}.imp.k-swap{background:#f3f4f5;border-color:#d6dade;color:#4a545c}.imp.k-note{background:#fdf6f4;border-color:#f0d3cc;color:#8f3b2c}
+.sch-lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--sub);margin:4px 0 8px}
+.sch-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.sl-i{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;border:1px solid var(--rule);border-radius:12px;padding:10px 14px;background:#fff}
+.sl-i.on{border-color:#2d5f96;background:#f4f7fb}
+.sl-d{font:800 15px 'Nunito';color:var(--ink);line-height:1.2}.sl-d small{display:block;font:700 11px 'Noto Sans JP';color:var(--sub)}
+.sl-d .rel{display:inline-block;margin-top:3px;font:800 10.5px 'Noto Sans JP';border-radius:999px;padding:0 7px;background:#eef3f9;color:#2d5f96}
+.sl-t{font-size:13px;font-weight:800;color:var(--ink)}.sl-t span{font-weight:500;color:var(--sub);font-size:12px;margin-left:6px}
+.sl-a{margin-top:5px;font-size:12.5px;color:var(--ink2);line-height:1.75}
+.sl-a b{display:inline-block;min-width:76px;font-size:11.5px;color:var(--sub)}
+.smp-note{font-size:12px;color:#7a5a12;background:#fdf9ef;border:1px solid #efe0b8;border-radius:10px;padding:7px 12px;margin:2px 0 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media(max-width:700px){.sch-wrap{display:none}.sl-i{grid-template-columns:64px minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -1240,6 +1275,7 @@ details.fold>summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--i
 <button class="ai-fab" id="aiFab" onclick="openAI()"><span class="ai-ic">AI</span>AIに聞く</button>
 <div id="scrim" onclick="closePanel()"></div>
 <aside id="panel" aria-label="AIに聞く"></aside>
+<input type="file" id="schedIn" accept=".csv,text/csv" hidden onchange="handleFiles(this.files);this.value=''">
 
 <!-- ===================== 読み込み・ログイン ===================== -->
 <div id="loginScreen" class="login-screen show">
@@ -1434,7 +1470,20 @@ function toRec(o){
   };
 }
 
-const DATA={files:[],recs:[],log:null,theaters:[],chains:[],minD:null,maxD:null};
+const DATA={files:[],recs:[],log:null,theaters:[],chains:[],minD:null,maxD:null,sched:[],schedFiles:[]};
+/* 作品の予定：劇場への影響（混む日・聞かれる日・在庫が動く日・差し替える日・申し送り）と、職種ごとの準備 */
+const IMP={busy:'混む日',ask:'聞かれる日',stock:'在庫が動く日',swap:'差し替える日',note:'申し送り'};
+const ROLES=[['all','すべて'],['hall','ホール・案内'],['shop','売店'],['proj','映写・技術'],['promo','館の販促']];
+const EVT=[
+  {re:/前夜祭|舞台挨拶|中継|ライブビューイング/,t:'舞台挨拶',imp:['busy','ask'],a:{hall:'中継・登壇回の入場整理と、ほかの回への案内を準備',shop:'中継回の前後に売店の人を厚く',proj:'中継回線のテストと、予備の上映手順を前日までに',promo:'館のSNSで対象の回と残席を案内'}},
+  {re:/公開|初日|ロードショー/,t:'公開',imp:['busy','stock'],a:{hall:'公開週末の入場列・案内表示と、シフトを厚めに',shop:'公開週末のポップコーン・ドリンク・パンフを多めに仕込む',proj:'上映データと上映鍵の到着、試写を前日までに確認',promo:'館内の掲示を差し替え、館のSNSで上映回を告知'}},
+  {re:/特典|プレゼント|配布/,t:'入場者特典',imp:['stock','busy','ask'],a:{hall:'配布数・配布の終了の案内文を用意し、配布の順番を決める',shop:'特典目当ての来場に合わせてグッズ・パンフを補充',proj:'',promo:'配布開始と残り数の目安を館のSNSで案内'}},
+  {re:/TV|ＴＶ|テレビ|スポット|番組|特集/,t:'TV',imp:['ask'],a:{hall:'3〜5日後に上映時間・残席の問い合わせが増えやすい。案内を用意',shop:'',proj:'',promo:'放送に合わせて館のSNSで上映回を案内'}},
+  {re:/予告|解禁|ポスター|ビジュアル/,t:'解禁',imp:['swap'],a:{hall:'',shop:'',proj:'劇場予告の差し替えデータの到着と、上映前の予告の並びを確認',promo:'館内モニター・掲示物を差し替え、館のSNSで共有'}},
+  {re:/コラボ|フード|グッズ|パンフ/,t:'グッズ・フード',imp:['stock'],a:{hall:'',shop:'仕入れ・陳列・売り切れ時の案内を準備',proj:'',promo:'売店の告知を館のSNSと掲示で'}},
+  {re:/ネタバレ|注意|炎上/,t:'注意',imp:['note','ask'],a:{hall:'結末に触れない案内を徹底。聞かれたときの答え方をそろえる',shop:'会話で結末に触れないよう共有',proj:'',promo:'館のSNSでも結末に触れない'}},
+];
+const evtType=x=>EVT.find(e=>e.re.test(x))||{t:'その他',imp:['ask'],a:{hall:'内容を確認し、必要なら案内を用意',shop:'',proj:'',promo:''}};
 
 /* ロゴ・ポスター画像：ファイル名＝チェーン名・劇場名・作品名で照合する。ブラウザの中だけで使う */
 const IMG=new Map();
@@ -1465,7 +1514,22 @@ async function handleFiles(list){
   ingestTexts(texts);
 }
 /* 読み込み本体（テスト時はここへ直接テキストを渡せる） */
+function isSchedHead(h){return h.includes('日付')&&h.includes('作品')&&(h.includes('種類')||h.includes('内容'))&&!h.includes('劇場満足度')&&!h.includes('responseId');}
+function parseSchedDate(v,base){v=String(v||'').trim();let m=v.match(/(\d{4})[\/\-年.](\d{1,2})[\/\-月.](\d{1,2})/);if(m)return new Date(+m[1],+m[2]-1,+m[3]);
+  m=v.match(/^(\d{1,2})[\/\-月](\d{1,2})/);if(m){const y=(base||new Date()).getFullYear();return new Date(y,+m[1]-1,+m[2]);}return null;}
+function ingestSched(texts){
+  let n=0;const base=DATA.maxD||new Date();
+  texts.forEach(({name,text})=>{const rows=parseCSV(text),h=rows[0].map(unq);
+    rows.slice(1).forEach(r=>{const o={};h.forEach((k,i)=>o[k]=unq(r[i]||''));const d=parseSchedDate(o['日付'],base);if(!d||!o['作品'])return;
+      DATA.sched.push({d,title:o['作品'],kind:o['種類']||'',text:o['内容']||o['種類']||'',to:o['対象']||o['劇場']||''});n++;});
+    DATA.schedFiles.push(name);});
+  return n;
+}
 function ingestTexts(texts){
+  const sch=texts.filter(t=>!t.err&&t.text&&(()=>{const r=parseCSV(t.text);return r.length&&isSchedHead(r[0].map(unq));})());
+  if(sch.length){DATA.sched=[];DATA.schedFiles=[];const n=ingestSched(sch);texts=texts.filter(t=>!sch.includes(t));
+    showToast(`作品の予定 <b>${num(n)}件</b> を読み込みました`);
+    if(!texts.length){if(acc())render();return;}}
   const byId=new Map(),log={files:[],headerRows:0,dup:0,noTheater:0,other:0,fixedDate:0,noSat:0};
   texts.forEach(({name,text,err})=>{
     if(err||!text){log.files.push({name,ok:false,msg:err||'空のファイル'});return;}
@@ -1934,11 +1998,57 @@ function todos(k){
   if(worst&&all-worst.m>=0.4)out.push({lv:'warn',t:`${WD[worst.d]}曜の${SLOTS[worst.i]}の満足度が低め（${f2(worst.m)}点・直近14日の${num(worst.n)}件）`,d:'その時間の人の配置・売店・入場の流れを見直す',go:"setView('ops')"});
   const D1=R.filter(r=>dayKey(r.date)===dayKey(D)).length,av=a.length/7;
   if(av>=5&&D1<av*0.5)out.push({lv:'warn',t:`${fmtD(D)}の回答が少ない（${num(D1)}件、7日平均 ${f1(av)}件）`,d:'アンケートの掲示・案内が出ているか確かめる',go:"setView('collect')"});
+  const sf=schedFor(k).ev.map(e=>({...e,ty:evtType((e.kind||'')+' '+e.text),i:Math.round((new Date(dayKey(e.d))-new Date(dayKey(endD())))/864e5)})).filter(e=>e.i>=0&&e.i<=2&&e.ty.imp.some(x=>x==='busy'||x==='stock'||x==='note')).sort((x,y)=>x.i-y.i)[0];
+  if(sf)out.push({lv:'info',t:`${sf.i===0?'今日':sf.i===1?'明日':'あさって'}は『${esc(sf.title)}』の${esc(sf.text)}（${IMP[sf.ty.imp[0]]}）${sf.sample?'<span class="ref">見本</span>':''}`,d:sf.ty.a.hall||sf.ty.a.shop||sf.ty.a.promo,go:"document.getElementById('schBox').scrollIntoView({behavior:'smooth'})"});
   const nx=countBy(a,r=>r.next)[0];
   if(nx&&a.length)out.push({lv:'info',t:`『${esc(nx.l)}』を観たいお客様が多い（直近7日の回答の${f1(nx.n/a.length*100)}%）`,d:'公開時の上映回・大きいスクリーンの割り当てを考える',go:"setView('title')"});
   if(sg>0)out.push({lv:'good',t:`劇場満足度が上がっています（直近7日 ${f2(mean(a,r=>r.sat))}点、前の7日 ${f2(mean(b,r=>r.sat))}点）`,d:'よかった点をスタッフと共有する',go:"setView('kpi')"});
   return out.slice(0,3);
 }
+/* これからの予定：読み込んだ予定がなければ、形を示すための見本を作る */
+function schedFor(k){
+  const D0=endD(),D1=addDays(D0,13),key=dayKey(D0);
+  const ms=memberKeys(k),t=TMAP[k];
+  if(DATA.sched.length){
+    return {sample:false,ev:DATA.sched.filter(e=>e.d>=addDays(D0,-0.5)&&e.d<=D1&&(!e.to||ms.includes(e.to)||e.to===t.ch||(t.agg&&e.to===t.ch)||e.to==='全国'))};}
+  const R=recsDaily(k),a=lastDays(R,14),now=countBy(a,r=>r.title).map(x=>x.l).slice(0,3);
+  const nx=countBy(a,r=>r.next).map(x=>x.l).filter(l=>l&&l.length>1&&!/なし|ない|未定|わから|特に|その他/.test(l)&&!now.includes(l)).slice(0,2);
+  const P=[];const at=(o,title,text)=>{if(title)P.push({d:addDays(D0,o),title,text,sample:true});};
+  at(1,nx[0],'TVスポット開始');at(3,nx[1],'本予告の解禁');at(8,nx[0],'前夜祭 舞台挨拶（中継）');at(9,nx[0],'公開');at(9,nx[0],'入場者特典 第1弾の配布');
+  at(12,nx[1],'公開');at(2,now[0],'入場者特典 第2弾の配布');at(5,now[0],'公開記念 舞台挨拶（中継）');at(4,now[1],'コラボフードの発売');
+  at(6,now[2],'結末のネタバレ投稿に注意');at(11,now[1],'TVの特集番組');
+  return {sample:true,ev:P};
+}
+function schedHTML(k){
+  const {sample,ev}=schedFor(k),D0=endD(),role=state.schRole||'all';
+  const days=[...Array(14)].map((_,i)=>addDays(D0,i));
+  const E=ev.map(e=>{const ty=evtType((e.kind||'')+' '+e.text);return {...e,ty,i:Math.round((new Date(dayKey(e.d))-new Date(dayKey(D0)))/864e5)};}).filter(e=>e.i>=0&&e.i<14)
+    .filter(e=>role==='all'||e.ty.a[role]).sort((x,y)=>x.i-y.i);
+  const titles=[...new Set(E.map(e=>e.title))];
+  const rel=i=>i===0?'今日':i===1?'明日':i===2?'あさって':`${i}日後`;
+  const we=d=>d.getDay()===0||d.getDay()===6;
+  const grid=titles.length?`<div class="sch-wrap"><div class="sch"><div class="hd" style="text-align:left;padding-left:10px">作品</div>${days.map((d,i)=>`<div class="hd ${i===0?'td':we(d)?'we':''}"><b>${fmtD(d)}</b>${i===0?'今日':WD[d.getDay()]}</div>`).join('')}
+    ${titles.map(tt=>{const n=recsDaily(k).filter(r=>r.title===tt).length;return `<div class="ln"><span class="tt-po">${posterArt(tt)}</span><span class="nm">${esc(tt)}<small>${n?`回答 ${num(n)}件`:'公開前・これから'}</small></span></div>${days.map((d,i)=>`<div class="c ${i===0?'td':we(d)?'we':''}">${E.filter(e=>e.title===tt&&e.i===i).map(e=>`<button class="ev k-${e.ty.imp[0]} ${e.sample?'sample':''}" onclick="schFocus('${dayKey(e.d)}|${esc(e.title).replace(/'/g,'')}')" title="${esc(e.text)}">${esc(clip(e.text,12))}</button>`).join('')}</div>`).join('')}`;}).join('')}</div></div>`:'';
+  const acts=e=>(role==='all'?ROLES.slice(1).filter(([r])=>e.ty.a[r]):ROLES.filter(([r])=>r===role)).map(([r,l])=>`<div><b>${l}</b>${esc(e.ty.a[r])}</div>`).join('');
+  const li=e=>`<div class="sl-i" data-k="${dayKey(e.d)}|${esc(e.title).replace(/'/g,'')}"><div class="sl-d">${fmtD(e.d)}<small>${WD[e.d.getDay()]}曜</small><span class="rel">${rel(e.i)}</span></div>
+      <div><div class="sl-t">${e.ty.imp.map(x=>`<span class="imp k-${x}">${IMP[x]}</span>`).join('')} ${esc(e.text)}<span>『${esc(e.title)}』</span></div><div class="sl-a">${acts(e)}</div></div></div>`;
+  const list=E.length?`<div class="sch-list">${E.slice(0,4).map(li).join('')}</div>${E.length>4?`<details class="fold mt" id="schMore"><summary>あと${E.length-4}件の予定と準備を見る</summary><div class="sch-list">${E.slice(4).map(li).join('')}</div></details>`:''}`
+    :`<div class="empty">${role==='all'?'この2週間に予定は入っていません。':'この職種に関係する予定は、この2週間にありません。'}</div>`;
+  return card(`${cardH('これからの2週間の予定','calendar-days','配給・宣伝の予定を、劇場への影響（混む日・聞かれる日・在庫が動く日）に置き換えて並べています')}
+    ${sample?`<div class="smp-note"><span><b>見本</b>：予定の形を示すための架空の日程です（作品名は回答データから）。実際の予定はCSVで読み込めます。</span><button class="lbtn" onclick="dlSchedTpl()">予定のCSVのひな形</button><button class="lbtn" onclick="openSchedIn()">予定のCSVを読み込む</button></div>`
+      :`<div class="smp-note" style="background:#f4f7fb;border-color:#c9d8ea;color:#16324f"><span>読み込んだ予定：${DATA.schedFiles.map(esc).join('、')}（${num(DATA.sched.length)}件）</span><button class="lbtn" onclick="openSchedIn()">読み込み直す</button></div>`}
+    <div class="ctl" style="margin:4px 0 6px"><span class="lb">だれの準備</span>${seg2(role,ROLES,'setSchRole')}</div>
+    <div class="sch-lg">${Object.entries(IMP).map(([k_,l])=>`<span><span class="imp k-${k_}">${l}</span></span>`).join('')}</div>
+    ${grid}${list}`,'mt');
+}
+function setSchRole(r){state.schRole=r;render();setTimeout(()=>{const el=$('schBox');if(el)el.scrollIntoView({block:'start'});},30);}
+function schFocus(key){const m=$('schMore');if(m&&[...m.querySelectorAll('.sl-i')].some(x=>x.dataset.k===key))m.open=true;document.querySelectorAll('.sl-i').forEach(x=>{const on=x.dataset.k===key;x.classList.toggle('on',on);if(on)x.scrollIntoView({behavior:'smooth',block:'center'});});}
+function dlSchedTpl(){
+  const D0=endD(),f=d=>`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
+  const rows=[['日付','作品','種類','内容','対象'],[f(addDays(D0,1)),'作品名','TV','TVスポット開始',''],[f(addDays(D0,5)),'作品名','舞台挨拶','公開記念 舞台挨拶（中継）','劇場名を入れるとその館だけ'],[f(addDays(D0,9)),'作品名','公開','公開',''],[f(addDays(D0,9)),'作品名','特典','入場者特典 第1弾の配布','']];
+  const b=new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='作品の予定_ひな形.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function openSchedIn(){$('schedIn').click();}
 const clip=(t,n)=>{t=String(t).replace(/\n/g,' ');return t.length>n?t.slice(0,n)+'…':t;};
 function dailyHTML(k){
   const R=recsDaily(k),D=ancD(k),E=endD(),dk=dayKey(D),day=R.filter(r=>dayKey(r.date)===dk),a=lastDays(R,7);
@@ -1991,6 +2101,7 @@ RENDERERS.today=host=>{
     ${tr.map(r=>`<tr class="${r.n<LOW_N?'n-low':''}"><td><div class="tt"><span class="tt-po">${posterArt(r.title)}</span><span>${esc(r.title)}</span></div></td><td class="num">${num(r.n)}</td><td class="num">${f2(r.fsat)}</td><td class="num">${f2(r.sat)}</td><td class="num">${pc(r.again)}</td><td>${esc(r.age)}・女性${f1(r.female)}%</td></tr>`).join('')}
     </tbody></table></div><div style="margin-top:10px"><button class="lbtn" onclick="setView('title')">すべての作品を見る →</button></div>${prov(R)}</div>`;
   host.innerHTML=`${dailyHTML(k)}
+    <div id="schBox">${schedHTML(k)}</div>
     ${sec('activity','主な数字の動き','線＝週ごと／下の印＝直近7日と前の7日の差')}<div class="vit2">${vit}</div>
     <div class="g12 mt m-hide">${verdict}</div>`;
 };

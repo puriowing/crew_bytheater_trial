@@ -1786,7 +1786,7 @@ const NAV=[
   {k:'quality',jp:'体験の品質',ic:'star',fr:'毎週',q:'満足度と推奨度、どこを直すと上がるか',views:[['cs','満足度と体験'],['kpi','日ごとの動き']]},
   {k:'prog',jp:'編成のヒント',ic:'clapperboard',fr:'毎週',q:'評価の高い作品・観たい作品・上映形式の希望',views:[['title','作品と上映形式']]},
   {k:'who',jp:'集客',ic:'users',fr:'毎月',q:'誰が、何で知り、なぜこの館を選んだか',views:[['audience','客層'],['access','来場のしかたときっかけ']]},
-  {k:'pos',jp:'ほかと比べる',ic:'git-compare',fr:'毎月',q:'参加館の中での位置',views:[['matrix','参加館どうし']]},
+  {k:'pos',jp:'ほかと比べる',ic:'git-compare',fr:'毎月',q:'参加館の中での位置',views:[['matrix','参加館の中での位置']]},
   {k:'data',jp:'回収の状況',ic:'database',fr:'必要なとき',q:'データは足りているか',views:[['collect','回収の状況']]}
 ];
 const NAV_SHORT={now:'今日',voice:'声',time:'時間帯',quality:'品質',prog:'編成',who:'集客',pos:'比較',data:'回収'};
@@ -2375,7 +2375,8 @@ RENDERERS.title=host=>{
 };
 
 /* ============================================================================
-   15. ほかと比べる：参加館どうし
+   15. ほかと比べる：参加館の中での位置
+   他社の館ごとの点数は、館名を伏せても出さない。順位は3社以上そろったときだけ
    ============================================================================ */
 function setMxSort(c){const s=state.mxSort;if(s.col===c)s.dir=s.dir==='desc'?'asc':'desc';else{s.col=c;s.dir='desc';}render();}
 RENDERERS.matrix=host=>{
@@ -2384,28 +2385,29 @@ RENDERERS.matrix=host=>{
     ['female','女性',pc],['u30','30分以内で来た',pc],['car','車で来た',pc],['alone','1人で',pc]];
   const getv=(R,c)=>c==='female'?share(R,r=>r.gen==='女性'):c==='u30'?share(R,r=>r.time==='15分未満'||r.time==='30分以内'):c==='car'?share(R,r=>r.means==='自家用車・バイク'):c==='alone'?share(R,r=>r.comp==='1人で'):MET[c].get(R);
   const rows=DATA.theaters.map(t=>{const R=recsOf(t);const o={k:t,n_:anonName(t),own:canSee(t),self:memberKeys(cur).includes(t),R};cols.forEach(([c])=>o[c]=R.length?getv(R,c):null);o.ci=ciMean(R,r=>r.sat);return o;}).filter(o=>o.R.length);
-  const s=state.mxSort;rows.sort((x,y)=>((y[s.col]??-999)-(x[s.col]??-999))*(s.dir==='desc'?1:-1));
+  const vis=rows.filter(o=>o.own),rankOK=a.role==='admin'||DATA.chains.length>=3;
+  const s=state.mxSort;vis.sort((x,y)=>((y[s.col]??-999)-(x[s.col]??-999))*(s.dir==='desc'?1:-1));
   const all=recsAll(),avgRow={n_:'試験全体の平均',R:all};cols.forEach(([c])=>avgRow[c]=getv(all,c));
-  const rng={};cols.forEach(([c])=>{const v=rows.map(r=>r[c]).filter(x=>x!=null);rng[c]=[Math.min(...v),Math.max(...v)];});
+  const rng={};cols.forEach(([c])=>{const v=[...vis.map(r=>r[c]),avgRow[c]].filter(x=>x!=null);rng[c]=[Math.min(...v),Math.max(...v)];});
   const heat=(c,v)=>{if(c==='n'||v==null)return '';const[lo,hi]=rng[c];return heatBg((v-lo)/((hi-lo)||1),.03,.4);};
   const tr=(o,cls)=>`<tr class="${cls||''}"><td class="tn">${o.self?'<b>':''}${esc(o.n_)}${o.self?'</b>':''}${o.R.length<LOW_N?'<span class="ref">参考</span>':''}</td>${cols.map(([c,,f])=>`<td class="num" style="${cls?'':heat(c,o[c])}">${f(o[c])}${c==='sat'&&o.ci?`<small style="display:block;font-size:10px;color:var(--sub)">±${o.ci.toFixed(2)}</small>`:''}</td>`).join('')}</tr>`;
   const elig=rows.filter(o=>o.R.length>=LOW_N),me=memberKeys(cur);
-  const rk=(c)=>{const L=[...elig].filter(o=>o[c]!=null).sort((x,y)=>y[c]-x[c]);return L.map((o,i)=>({o,i:i+1,n:L.length})).filter(x=>me.includes(x.o.k));};
+  const rk=(c)=>{if(!rankOK)return[];const L=[...elig].filter(o=>o[c]!=null).sort((x,y)=>y[c]-x[c]);return L.map((o,i)=>({o,i:i+1,n:L.length})).filter(x=>me.includes(x.o.k));};
   const fsAll=elig.map(o=>({o,v:mean(o.R.filter(r=>r.fsat>=9),r=>r.sat)})).filter(x=>x.v!=null).sort((x,y)=>y.v-x.v);
-  const rkF=fsAll.map((x,i)=>({o:x.o,i:i+1,n:fsAll.length,v:x.v})).filter(x=>me.includes(x.o.k));
-  const rcard=(l,L,fmt,c)=>`<div class="rk-c"><div class="k">${l}</div>${L.length===1?`<div class="v">${L[0].i}<small>位 / ${L[0].n}館</small></div><div class="s">${fmt(c?L[0].o[c]:L[0].v)}</div>`:L.length?`<div class="s" style="margin-top:4px;line-height:1.8">${L.map(x=>`${esc(x.o.n_)} <b>${x.i}位</b>`).join('<br>')}</div>`:'<div class="s">回答が少なく順位なし</div>'}</div>`;
-  host.innerHTML=`${ansBox(me.length===1&&rk('sat')[0]?`参加館のうち回答${LOW_N}件以上の${rk('sat')[0].n}館の中で、劇場満足度は <b>${rk('sat')[0].i}位</b>、推奨度は <b>${rk('nps')[0]?rk('nps')[0].i:'—'}位</b>。作品に満足した人どうしで比べると <b>${rkF[0]?rkF[0].i:'—'}位</b>です。`:'参加館の中での順位を、指標ごとに並べています。')}
+  const rkF=!rankOK?[]:fsAll.map((x,i)=>({o:x.o,i:i+1,n:fsAll.length,v:x.v})).filter(x=>me.includes(x.o.k));
+  const rcard=(l,L,fmt,c)=>`<div class="rk-c"><div class="k">${l}</div>${L.length===1?`<div class="v">${L[0].i}<small>位 / ${L[0].n}館</small></div><div class="s">${fmt(c?L[0].o[c]:L[0].v)}</div>`:L.length?`<div class="s" style="margin-top:4px;line-height:1.8">${L.map(x=>`${esc(x.o.n_)} <b>${x.i}位</b>`).join('<br>')}</div>`:`<div class="s">${rankOK?'回答が少なく順位なし':'3社そろうまで順位は出しません'}</div>`}</div>`;
+  host.innerHTML=`${ansBox(me.length===1&&rk('sat')[0]?`参加館のうち回答${LOW_N}件以上の${rk('sat')[0].n}館の中で、劇場満足度は <b>${rk('sat')[0].i}位</b>、推奨度は <b>${rk('nps')[0]?rk('nps')[0].i:'—'}位</b>。作品に満足した人どうしで比べると <b>${rkF[0]?rkF[0].i:'—'}位</b>です。`:rankOK?'参加館の中での順位を、指標ごとに並べています。':'参加が3社に満たないため、自社の館と試験全体の平均だけを並べています。')}
     <div class="rk-cards">${rcard('劇場満足度',rk('sat'),f2,'sat')}${rcard('推奨度（NPS）',rk('nps'),MET.nps.fmt,'nps')}${rcard('もう一度観たい',rk('again'),pc,'again')}${rcard('作品をそろえた満足度',rkF,f2)}</div>
-    ${a.role!=='admin'?`<div class="insight" style="margin-bottom:14px"><div class="ih"><i data-lucide="shield"></i>ほかのチェーンの館は名前を伏せています</div>自社の館は館名で、ほかの参加館は「他の参加館 A」のように表示します。並びは毎回同じです。</div>`:''}
-    ${card(`${cardH('参加館の数字を並べる','table','見出しを押すと並べ替え。色が濃いほど値が大きい。±は劇場満足度の95%の幅')}<div class="tw"><table class="tbl"><thead><tr><th>館</th>${cols.map(([c,l])=>`<th class="num sortable ${s.col===c?s.dir:''}" onclick="setMxSort('${c}')">${l}</th>`).join('')}</tr></thead><tbody>
-      ${rows.map(o=>tr(o,o.self?'is-self':'')).join('')}${tr(avgRow,'is-avg')}</tbody></table></div>
+    ${a.role!=='admin'?`<div class="insight" style="margin-bottom:14px"><div class="ih"><i data-lucide="shield"></i>ほかの会社の館ごとの点数は出しません</div>表示するのは、自社の館・試験全体の平均・全体の中での順位だけです。順位は3社以上そろったときに、回答${LOW_N}件以上の館で計算します。</div>`:''}
+    ${card(`${cardH(a.role==='admin'?'参加館の数字を並べる':a.role==='chain'?'自社の館を並べる':'自館と平均を並べる','table','見出しを押すと並べ替え。色が濃いほど値が大きい。±は劇場満足度の95%の幅')}<div class="tw"><table class="tbl"><thead><tr><th>館</th>${cols.map(([c,l])=>`<th class="num sortable ${s.col===c?s.dir:''}" onclick="setMxSort('${c}')">${l}</th>`).join('')}</tr></thead><tbody>
+      ${vis.map(o=>tr(o,o.self?'is-self':'')).join('')}${tr(avgRow,'is-avg')}</tbody></table></div>
       <div class="cnote" style="margin-top:10px">平均は回答者1人ずつを同じ重さで数えています（回答の多い館の影響が大きくなります）。回答の集め方（短縮版・完全版、掲示の場所）が館ごとに違うため、差を読むときは回答数と集め方もあわせて見てください。</div>${prov(all)}`)}
     <div class="g2 mt">${card(`${cardH('劇場満足度と推奨度','scatter-chart','円の大きさは回答数')}<div class="chartbox" style="height:300px"><canvas id="cMx"></canvas></div>${prov(all)}`)}
-      ${card(`${cardH('作品の満足度をそろえて比べる','scale','作品満足度9〜10点の人だけの劇場満足度')}${(()=>{const L=rows.map(o=>({l:o.n_,self:o.self,S:o.R.filter(r=>r.fsat>=9)})).map(o=>({...o,v:mean(o.S,r=>r.sat)})).filter(o=>o.v!=null).sort((x,y)=>y.v-x.v);
+      ${card(`${cardH('作品の満足度をそろえて比べる','scale','作品満足度9〜10点の人だけの劇場満足度')}${(()=>{const L=vis.map(o=>({l:o.n_,self:o.self,S:o.R.filter(r=>r.fsat>=9)})).map(o=>({...o,v:mean(o.S,r=>r.sat)})).filter(o=>o.v!=null).sort((x,y)=>y.v-x.v);
         return L.map(o=>brow(o.l,o.v,10,o.self?COL.self:o.own?COL.sib:COL.other,mean(all.filter(r=>r.fsat>=9),r=>r.sat),f2,o.S.length)).join('');})()}
         <div class="cnote" style="margin-top:10px">作品に満足した人どうしで比べると、上映作品の違いによる差が小さくなり、館そのものの評価の差が見えやすくなります。濃い灰の縦線は試験全体。</div>${prov(all)}`)}</div>`;
   mkChart('cMx',{type:'bubble',plugins:[{id:'mxlbl',afterDatasetsDraw(c){const x=c.ctx;x.save();x.font="700 11px 'Noto Sans JP',sans-serif";x.textAlign='center';c.data.datasets.forEach((d,i)=>{const el=c.getDatasetMeta(i).data[0];if(!el)return;x.fillStyle=d._self?'#2d5f96':'#4a545c';x.fillText(d.label.replace(/^他の参加館 /,''),el.x,el.y-el.options.radius-5);});x.restore();}}],
-    data:{datasets:rows.map(o=>({label:o.n_,_self:o.self,data:[{x:o.sat,y:o.nps,r:clamp(Math.sqrt(o.n)/2.2,4,22)}],backgroundColor:o.self?COL.self:o.own?COL.sib:COL.other,borderColor:o.self?'#16324f':'#fff',borderWidth:o.self?2:1}))},
+    data:{datasets:[...vis.map(o=>({label:o.n_,_self:o.self,data:[{x:o.sat,y:o.nps,r:clamp(Math.sqrt(o.n)/2.2,4,22)}],backgroundColor:o.self?COL.self:o.own?COL.sib:COL.other,borderColor:o.self?'#16324f':'#fff',borderWidth:o.self?2:1})),{label:'試験全体の平均',data:[{x:avgRow.sat,y:avgRow.nps,r:6}],backgroundColor:'#4a545c',borderColor:'#fff',borderWidth:1}]},
     options:opts({interaction:{mode:'nearest',intersect:true},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}：満足度 ${c.raw.x.toFixed(2)}／推奨度 ${c.raw.y.toFixed(1)}`}}},
       scales:{x:{title:{display:true,text:'劇場満足度'},grid:{color:'#f1eee8'}},y:{title:{display:true,text:'推奨度'}}}})});
 };
@@ -2467,7 +2469,7 @@ const AQ=[
   {q:'この館の評価を一言で',go:'today',f:k=>{
     const R=recsOf(k),C=cmpRecs(k),s=mean(R,r=>r.sat),cs=mean(C.recs,r=>r.sat),sg=diffSig(R,C.recs,'sat');
     const ths=DATA.theaters.filter(t=>recsOf(t).length>=LOW_N).map(t=>({t,v:mean(recsOf(t),r=>r.sat)})).sort((a,b)=>b.v-a.v);
-    const rk=isChainView(k)?null:ths.findIndex(x=>x.t===k)+1;
+    const rk=isChainView(k)||(acc().role!=='admin'&&DATA.chains.length<3)?null:ths.findIndex(x=>x.t===k)+1;
     return `劇場満足度は${f2(s)}点で、${C.l}（${f2(cs)}点）${sg>0?'を上回っています':sg<0?'を下回っています':'と同じ水準です（差は偶然の範囲）'}。${rk?`参加${ths.length}館の中では${rk}番目です。`:''}推奨度は${MET.nps.fmt(nps(R))}、作品をもう一度観たい人は${f1(share(R,r=>r.again))}%。回答は${num(R.length)}件です。`;}},
   {q:'いちばん直すべき点は？',go:'voc',f:k=>{
     const R=recsOf(k),W=R.filter(r=>r.opinion),N=W.filter(r=>textSent(r.opinion)==='neg'),th=themeCounts(N,'opinion');
